@@ -37,7 +37,10 @@ async function doLogin() {
     if (data.ok) {
       window.location.href = '/admin/index.html';
     } else {
-      err.textContent = 'Sai mật khẩu. Vui lòng thử lại.';
+      err.textContent =
+        data.reason === 'too_many_attempts' ? 'Thử sai quá nhiều lần. Vui lòng đợi 15 phút.' :
+        data.reason === 'wrong_password' ? 'Sai mật khẩu. Vui lòng thử lại.' :
+        'Máy chủ chưa kiểm tra được đăng nhập. Hãy xem log trên Vercel.';
     }
   } catch (e) {
     err.textContent = 'Không kết nối được máy chủ.';
