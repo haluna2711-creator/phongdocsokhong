@@ -28,6 +28,7 @@
 // ════════════════════════════════════
 
 const { isAdmin } = require('./_lib/auth');
+const { allow } = require('./_lib/rateLimit');
 
 function gasUrl(action, params) {
   const base = process.env.COMMENT_URL;
@@ -77,6 +78,10 @@ module.exports = async function handler(req, res) {
       if (name) {
         if (!postUrl || !body) {
           return res.status(400).json({ ok: false, reason: 'missing_fields' });
+        }
+        // Tối đa 5 bình luận/10 phút cho mỗi IP (admin đã đăng nhập thì bỏ qua).
+        if (!isAdmin(req) && !(await allow(req, 'comment', 5, 600))) {
+          return res.status(429).json({ ok: false, reason: 'Bạn gửi hơi nhanh, vui lòng đợi vài phút rồi thử lại.' });
         }
         const r = await fetch(gasUrl('addComment', {
           postUrl,
