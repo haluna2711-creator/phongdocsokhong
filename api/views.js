@@ -21,11 +21,18 @@ const { getSupabaseAdmin } = require('./_lib/supabaseAdmin');
 
 const REACTION_TYPES = ['love', 'fire', 'cry', 'shock', 'star'];
 
+// Nhờ database đếm (head: true → không tải dòng nào về), nên không bị giới hạn
+// 1000 dòng mỗi truy vấn của Supabase.
 async function getReactionCounts(db, postKey) {
-  const { data, error } = await db.from('reactions').select('type').eq('post_key', postKey);
-  if (error) throw error;
   const counts = {};
-  (data || []).forEach((r) => { counts[r.type] = (counts[r.type] || 0) + 1; });
+  await Promise.all(REACTION_TYPES.map(async (type) => {
+    const { count, error } = await db.from('reactions')
+      .select('*', { count: 'exact', head: true })
+      .eq('post_key', postKey)
+      .eq('type', type);
+    if (error) throw error;
+    if (count) counts[type] = count;
+  }));
   return counts;
 }
 
