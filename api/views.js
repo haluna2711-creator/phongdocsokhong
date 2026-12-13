@@ -1,4 +1,5 @@
 const { getSupabaseAdmin } = require('./_lib/supabaseAdmin');
+const { allow } = require('./_lib/rateLimit');
 
 // ════════════════════════════════════
 // PHÒNG ĐỌC SỐ 0 — API "Engagement" (Lượt xem truyện + Reaction theo chương)
@@ -60,6 +61,18 @@ module.exports = async function handler(req, res) {
       if (!REACTION_TYPES.includes(type)) {
         return res.status(400).json({ ok: false, reason: 'invalid_type' });
       }
+      // Tối đa 60 lượt/10 phút cho mỗi IP, và 1 lượt/ngày cho mỗi chương.
+      // Vượt mức thì không ghi thêm, chỉ trả về số hiện có.
+      const ok = await allow(req, 'react', 60, 600)
+        && await allow(req, `react:${String(post).slice(0, 500)}`, 1, 86400);
+      if (!ok) {
+        try {
+          return res.status(200).json({ ok: true, counts: await getReactionCounts(db, String(post)) });
+        } catch (err) {
+          return res.status(500).json({ ok: false, reason: err.message });
+        }
+      }
+
       const { error: insertErr } = await db.from('reactions').insert({
         post_key: String(post).slice(0, 500),
         type,
@@ -86,6 +99,9 @@ module.exports = async function handler(req, res) {
 
       if (findErr) return res.status(500).json({ ok: false, reason: findErr.message });
       if (!novel) return res.status(404).json({ ok: false, reason: 'novel_not_found' });
+
+      // Cùng một IP, cùng một truyện: chỉ tính 1 lượt xem mỗi 30 phút.
+      if (!(await allow(req, `view:${novel_id}`, 1, 1800))) return res.status(200).json({ ok: true });
 
       const { error } = await db.from('novel_views').insert({ novel_id });
       if (error) return res.status(500).json({ ok: false, reason: error.message });
