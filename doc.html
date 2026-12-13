@@ -311,6 +311,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
+/* Ẩn nút TOP khi đang mở Cài đặt / Mục lục để không che nút bấm */
+body.panel-open #btt { display: none !important; }
 </style>
 </head>
 <body>
@@ -873,6 +875,7 @@ function toggleToc() {
   if (tocOpen) settingsOpen = false;
   document.getElementById('settings-panel').style.display = 'none';
   document.getElementById('toc-panel').style.display = tocOpen ? 'flex' : 'none';
+  document.body.classList.toggle('panel-open', tocOpen);
   document.getElementById('toc-toggle').setAttribute('aria-expanded', String(tocOpen));
 }
 
@@ -881,6 +884,7 @@ function toggleSettings() {
   if (settingsOpen) tocOpen = false;
   document.getElementById('toc-panel').style.display = 'none';
   document.getElementById('settings-panel').style.display = settingsOpen ? 'flex' : 'none';
+  document.body.classList.toggle('panel-open', settingsOpen);
   document.getElementById('settings-toggle').setAttribute('aria-expanded', String(settingsOpen));
 }
 
