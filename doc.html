@@ -436,6 +436,20 @@ body {
         <button class="sz-btn" onclick="changeSize(1)" aria-label="Tăng cỡ chữ">A+</button>
       </div>
       <div class="sgroup">
+        <span class="slabel">Giãn dòng</span>
+        <button class="sz-btn" onclick="changeLine(-1)" aria-label="Giảm giãn dòng">−</button>
+        <span id="lh-val" style="font-size:12px;color:var(--text-muted);min-width:28px;text-align:center">1.9</span>
+        <button class="sz-btn" onclick="changeLine(1)" aria-label="Tăng giãn dòng">+</button>
+      </div>
+      <div class="sgroup">
+        <span class="slabel">Cột chữ</span>
+        <select class="font-sel" id="width-sel" onchange="setWidth(this.value)" aria-label="Chọn độ rộng cột chữ">
+          <option value="narrow">Hẹp</option>
+          <option value="normal" selected>Vừa</option>
+          <option value="wide">Rộng</option>
+        </select>
+      </div>
+      <div class="sgroup">
         <span class="slabel">Font</span>
         <select class="font-sel" onchange="setFont(this.value)" aria-label="Chọn font chữ">
   <option value="roboto">Roboto</option>
@@ -892,6 +906,49 @@ function setFont(val) {
   try { localStorage.setItem('rd-font', val); } catch(_) {}
 }
 
+/* ─── GIÃN DÒNG & ĐỘ RỘNG CỘT CHỮ ─── */
+const LINE_STEPS = [1.5, 1.7, 1.9, 2.1, 2.3];
+let lineIndex = 2;
+// [độ rộng tối đa, lề hai bên] — đổi cả lề để trên điện thoại vẫn thấy khác.
+const WIDTHS = {
+  narrow: ['560px', 'clamp(32px, 9vw, 72px)'],
+  normal: ['680px', 'clamp(20px, 6vw, 56px)'],
+  wide:   ['880px', 'clamp(12px, 3vw, 44px)']
+};
+
+// Đổi cách trình bày nhưng giữ nguyên đoạn đang đọc trên màn hình.
+function keepPlace(apply) {
+  const el = window.scrollY > 200 && Array.prototype.find.call(
+    document.getElementById('story-content').children, c => c.getBoundingClientRect().bottom > 0);
+  if (!el) return apply();
+  const r = el.getBoundingClientRect();
+  const f = r.top / (r.height || 1);
+  apply();
+  const n = el.getBoundingClientRect();
+  window.scrollBy({ top: n.top - f * n.height, behavior: 'instant' });
+}
+
+function applyLine(i) {
+  lineIndex = Math.min(LINE_STEPS.length - 1, Math.max(0, i));
+  READER.style.setProperty('--line-height', LINE_STEPS[lineIndex]);
+  document.getElementById('lh-val').textContent = LINE_STEPS[lineIndex];
+}
+function changeLine(delta) {
+  keepPlace(() => applyLine(lineIndex + delta));
+  try { localStorage.setItem('rd-line', lineIndex); } catch(_) {}
+}
+
+function applyWidth(name) {
+  if (!WIDTHS[name]) name = 'normal';
+  READER.style.setProperty('--content-max', WIDTHS[name][0]);
+  READER.style.setProperty('--pad-h', WIDTHS[name][1]);
+  document.getElementById('width-sel').value = name;
+}
+function setWidth(name) {
+  keepPlace(() => applyWidth(name));
+  try { localStorage.setItem('rd-width', name); } catch(_) {}
+}
+
 /* ─── TẢI DỮ LIỆU CHƯƠNG TỪ API ─── */
 async function loadChapter() {
   if (!NOVEL_SLUG || !CHAPTER_SLUG) {
@@ -978,7 +1035,11 @@ async function loadChapter() {
 
     const savedFont = localStorage.getItem('rd-font') || 'roboto';
     setFont(savedFont);
-    const fontSelect = document.querySelector('.font-sel');
+    const savedLine = parseInt(localStorage.getItem('rd-line'), 10);
+    if (!isNaN(savedLine)) applyLine(savedLine);
+    applyWidth(localStorage.getItem('rd-width'));
+
+    const fontSelect = document.querySelector('.font-sel:not(#width-sel)');
     if (fontSelect) fontSelect.value = savedFont;
   } catch(_) { setTheme('dark'); }
 
