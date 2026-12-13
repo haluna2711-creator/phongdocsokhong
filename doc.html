@@ -699,6 +699,68 @@ function renderStory(text) {
   container.appendChild(frag);
 }
 
+/* ─── NHỚ VỊ TRÍ ĐANG ĐỌC TRONG CHƯƠNG ───
+   Lưu theo đoạn văn (không theo số pixel) nên đổi cỡ chữ hay xoay máy vẫn đúng chỗ. */
+const POS_KEY = 'rd-pos';
+const POS_ID  = NOVEL_SLUG + '/' + CHAPTER_SLUG;
+let posReady = false, posTimer = null;
+
+function readPositions() {
+  try { return JSON.parse(localStorage.getItem(POS_KEY)) || {}; } catch (_) { return {}; }
+}
+
+function savePosition() {
+  clearTimeout(posTimer); posTimer = null;
+  if (!posReady) return;
+  const story = document.getElementById('story-content');
+  const all = readPositions();
+  delete all[POS_ID];
+  // Mới ở đầu chương hoặc đã đọc hết thì không cần nhớ.
+  if (window.scrollY > 200 && story.getBoundingClientRect().bottom > window.innerHeight) {
+    const i = Array.prototype.findIndex.call(story.children, el => el.getBoundingClientRect().bottom > 0);
+    if (i >= 0) {
+      const r = story.children[i].getBoundingClientRect();
+      all[POS_ID] = { i: i, f: Math.max(0, -r.top / (r.height || 1)) };
+    }
+  }
+  const keys = Object.keys(all);
+  keys.slice(0, Math.max(0, keys.length - 100)).forEach(k => delete all[k]); // giữ 100 chương gần nhất
+  try { localStorage.setItem(POS_KEY, JSON.stringify(all)); } catch (_) {}
+}
+
+async function restorePosition() {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  const saved = readPositions()[POS_ID];
+  // Đợi font tải xong (tối đa 1,5 giây) để chiều cao các đoạn không bị lệch.
+  if (saved && document.fonts) {
+    await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]);
+  }
+  const el = saved && document.getElementById('story-content').children[saved.i];
+  // Độc giả đã tự cuộn trong lúc chờ thì không kéo đi nữa.
+  if (el && !location.hash && window.scrollY < 50) {
+    const r = el.getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + r.top + r.height * saved.f, behavior: 'instant' });
+    showResumeNotice();
+  }
+  posReady = true;
+}
+
+function showResumeNotice() {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = 'Đang đọc tiếp · Về đầu chương';
+  b.style.cssText = 'position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2000;padding:10px 18px;border-radius:24px;border:1px solid #F8DB8F;background:#131313;color:#F8DB8F;font:13px sans-serif;white-space:nowrap;cursor:pointer';
+  b.onclick = () => { window.scrollTo({ top: 0, behavior: 'smooth' }); b.remove(); };
+  document.body.appendChild(b);
+  setTimeout(() => b.remove(), 5000);
+}
+
+window.addEventListener('scroll', () => {
+  if (!posTimer) posTimer = setTimeout(savePosition, 300);
+}, { passive: true });
+window.addEventListener('pagehide', savePosition);
+document.addEventListener('visibilitychange', () => { if (document.hidden) savePosition(); });
+
 /* ─── Lấy JSON, ném lỗi nếu thất bại ───
    credentials:'omit' — trang đọc là công khai, KHÔNG được gửi kèm cookie phiên
    admin (nếu chủ trang đang đăng nhập /admin trên cùng trình duyệt). Thiếu dòng
@@ -870,9 +932,7 @@ async function loadChapter() {
     renderStory(chapter.content);
     setCachedChapter(NOVEL.id, CHAPTER_SLUG, chapter);
 
-       // Render nội dung ngay — không chờ mục lục (chỉ cần cho nút prev/next + panel mục lục).
-    renderStory(chapter.content);
-    setCachedChapter(NOVEL.id, CHAPTER_SLUG, chapter);
+    restorePosition();
 
     // Ghi lại đây là chương đang đọc dở, để nút "Đọc Tiếp" ở Thẻ Bạn Đọc
     // dẫn thẳng vào chương này thay vì luôn về chương 1.
