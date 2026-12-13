@@ -83,6 +83,9 @@ input[type=search],textarea,select{
   transition:border-color .15s,background .15s;
 }
 input:focus,textarea:focus,select:focus{border-color:var(--gold); background:rgba(248,219,143,.04)}
+/* Danh sách xổ xuống nền đen */
+select{color-scheme:dark}
+select option{background-color:#131313; color:var(--white)}
 textarea{resize:vertical; min-height:90px; font-family:'EB Garamond',serif; line-height:1.7}
 .field{margin-bottom:14px}
 .field-row{display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap}
