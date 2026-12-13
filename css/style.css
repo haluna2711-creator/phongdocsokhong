@@ -667,3 +667,27 @@ footer { border-top: 1px solid var(--gold-border); padding: 40px 24px 24px; text
   .bottom-section { display: grid !important; grid-template-columns: 1fr 320px !important; }
   .follow-widget { position: sticky !important; top: 120px !important; }
 }
+
+/* ════════ TỐI ƯU CHO ĐIỆN THOẠI (trang độc giả) ════════ */
+@media (max-width: 768px) {
+  /* Chữ từ 16px trở lên thì iPhone không tự phóng to khi bấm vào ô nhập */
+  input[type="text"], input[type="search"], input[type="email"], textarea, select,
+  #searchOverlayInput, #mobileDrawerSearchInput, #tocSearch,
+  .search-bar input, .reader-gate-box input, .comment-form input, .comment-form textarea,
+  .reply-form input, .reply-form textarea { font-size: 16px !important; }
+
+  /* Vùng bấm đủ lớn cho ngón tay */
+  #toggleDesc, #sortBtn, .lib-filter-btn, #mobileDrawerSearchBtn,
+  .comment-reply-btn, .reply-form-actions button, #commentSubmitBtn { min-height: 40px !important; }
+  .sz-btn, .font-sel { min-height: 36px !important; }
+  #settings-panel { gap: 8px 14px !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+  #mobileDrawerSearchBtn { min-width: 40px !important; }
+  .sz-btn { min-width: 36px !important; }
+  .footer-links a { display: inline-flex; align-items: center; min-height: 40px; min-width: 44px; justify-content: center; }
+
+  /* Nâng các chỗ chữ quá nhỏ */
+  .swipe-hint-label, .mobile-menu-footer-gem, .featured-tag, .lib-count-badge, .cf-badge,
+  .cf-time, .tc-badge, .sort-label, .slabel, .toc-vol-header, .comment-admin-badge,
+  .reply-form-actions button, .btn-read-now { font-size: 12px !important; }
+  .bnav-btn, .btt-label { font-size: 11px !important; }
+}
