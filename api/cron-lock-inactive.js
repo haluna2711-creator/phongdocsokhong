@@ -28,6 +28,10 @@ module.exports = async function handler(req, res) {
 
   const db = getSupabaseAdmin();
 
+  // Dọn dữ liệu chống spam cũ hơn 2 ngày để bảng không phình to.
+  const old = new Date(Date.now() - 2 * 86400000).toISOString();
+  await db.from('rate_limits').delete().lt('created_at', old);
+
   const cutoff = new Date();
   cutoff.setFullYear(cutoff.getFullYear() - INACTIVE_YEARS);
   const cutoffIso = cutoff.toISOString();
