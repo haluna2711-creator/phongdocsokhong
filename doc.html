@@ -313,6 +313,19 @@ body {
 }
 /* Ẩn nút TOP khi đang mở Cài đặt / Mục lục để không che nút bấm */
 body.panel-open #btt { display: none !important; }
+/* ─── Bình luận đoạn ─── */
+.pc-bubble { background: none; border: 0; cursor: pointer; font-size: 12px; line-height: 1; padding: 4px 6px; margin-left: 4px; color: var(--text-light); opacity: .35; text-indent: 0; white-space: nowrap; }
+.pc-bubble.has { opacity: 1; color: var(--accent); font-weight: 600; }
+.pc-active { background: var(--accent-soft); border-radius: 6px; }
+.pc-panel { position: fixed; z-index: 3000; left: 0; right: 0; bottom: 0; max-height: 75vh; overflow-y: auto; box-sizing: border-box; padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--bg-bar); color: var(--text); border-top: 1px solid var(--border-med); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.35); text-align: left; }
+.pc-panel[hidden] { display: none; }
+@media (min-width: 900px) { .pc-panel { left: auto; top: 0; width: 380px; max-height: none; border-radius: 0; border-left: 1px solid var(--border-med); } }
+.pc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.pc-close { background: none; border: 0; color: inherit; font-size: 18px; min-width: 40px; min-height: 40px; cursor: pointer; }
+.pc-quote { margin: 0 0 12px; padding: 4px 10px; border-left: 3px solid var(--accent); font-size: 13px; line-height: 1.6; color: var(--text-muted); max-height: 4.8em; overflow: hidden; }
+.pc-panel .pc-list { margin-bottom: 14px; }
+.pc-panel .pc-form { margin-bottom: 0; }
+body.pc-open #btt { display: none !important; }
 </style>
 </head>
 <body>
@@ -512,7 +525,7 @@ body.panel-open #btt { display: none !important; }
 
 <script src="/js/config.js"></script>
 <script src="/js/app.js"></script>
-<script src="/js/reactions-comments.js"></script>
+<script src="/js/reactions-comments.js?v=2"></script>
 
 <script>
 /* ════════════════════════════════════════════════════════════════
