@@ -442,6 +442,8 @@
 @media (prefers-reduced-motion:reduce){
   .star-divider-gem, .meta-icon--pulse{ animation:none !important; }
 }
+/* Thông tin truyện luôn canh trái (trên điện thoại từng bị canh giữa theo khối) */
+.novel-meta, .meta-label, .meta-value{ text-align:left; }
 </style>
 </head>
 <body>
@@ -551,9 +553,9 @@
           </span>
           <span class="meta-item">
             <span class="meta-icon">
-              <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M10 2a6 6 0 016 6c0 3.5-6 10-6 10S4 11.5 4 8a6 6 0 016-6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-                <circle cx="10" cy="8" r="2" stroke="currentColor" stroke-width="1.5"/>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+                <path d="M20.2 12.2a6 6 0 0 0-8.4-8.4L5 10.5V19h8.5z"/>
+                <path d="M16 8 2 22M17.5 15H9"/>
               </svg>
             </span>
             <span class="meta-label">Biên tập</span>
