@@ -18,6 +18,7 @@
   .c-item .c-body{font-size:13.5px;color:var(--muted);line-height:1.6;white-space:pre-line}
   .c-item .c-actions{margin-top:8px;display:flex;gap:8px}
   .c-replies{margin-top:10px;margin-left:18px;padding-left:12px;border-left:2px solid var(--border-med);display:flex;flex-direction:column;gap:8px}
+  .c-item .c-para{display:block;font-size:12px;color:var(--muted-2);border-left:3px solid var(--gold);padding:2px 8px;margin-bottom:6px;text-decoration:none}
   .reply-inline{display:flex;flex-direction:column;gap:8px;margin-top:8px}
   .reply-inline textarea{min-height:60px}
   .reply-inline .row{display:flex;gap:8px;justify-content:flex-end}
@@ -44,11 +45,16 @@ function buildTree(items) {
   return roots;
 }
 
+// Bình luận đoạn có thẻ [[doan:số|mã|trích]] ở đầu nội dung.
+const MARK = /^\[\[doan:(\d+):([a-z0-9]+)\|([^\]|]*)\]\]\s*/;
+const SLUGS = {}; // id chương -> slug (link đọc dùng slug)
+
 function chapterHref(postUrl) {
   // postUrl có dạng "novel-slug/chapter-id"
   const parts = String(postUrl || '').split('/');
   if (parts.length < 2) return '#';
-  return `/doc/${parts[0]}/${parts.slice(1).join('/')}`;
+  const ch = parts.slice(1).join('/');
+  return `/doc/${parts[0]}/${SLUGS[ch] || ch}`;
 }
 
 async function load() {
@@ -58,6 +64,12 @@ async function load() {
     if (!byPost.has(c.postUrl)) byPost.set(c.postUrl, { postUrl: c.postUrl, postTitle: c.postTitle, items: [] });
     byPost.get(c.postUrl).items.push(c);
   });
+  await Promise.all([...new Set([...byPost.keys()].map(k => String(k).split('/')[0]))].map(async n => {
+    try {
+      const d = await api(`/api/chapters?novel_slug=${encodeURIComponent(n)}`);
+      (d.chapters || []).forEach(c => { SLUGS[c.id] = c.slug; });
+    } catch (e) { /* không lấy được thì giữ link cũ */ }
+  }));
   GROUPS = Array.from(byPost.values())
     .map(g => ({ ...g, roots: buildTree(g.items) }))
     .sort((a, b) => {
@@ -70,6 +82,11 @@ async function load() {
 
 function fmtTime(ts) {
   return new Date(Number(ts)).toLocaleString('vi-VN', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+
+function para(c, postUrl) {
+  const m = MARK.exec(c.body || '');
+  return m ? `<a class="c-para" href="${chapterHref(postUrl)}#doan=${m[2]}" target="_blank" rel="noopener">Đoạn ${Number(m[1]) + 1}: “${escHtml(m[3])}…”</a>` : '';
 }
 
 function renderComment(c, postUrl, postTitle, isReply) {
@@ -95,7 +112,8 @@ function renderComment(c, postUrl, postTitle, isReply) {
         ${badge}
         <span class="c-time">${fmtTime(c.ts)}</span>
       </div>
-      <div class="c-body">${escHtml(c.body)}</div>
+      ${para(c, postUrl)}
+      <div class="c-body">${escHtml(String(c.body || '').replace(MARK, ''))}</div>
       <div class="c-actions">${replyBtn}${delBtn}</div>
       ${replyForm}
       ${repliesHtml}
