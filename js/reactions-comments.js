@@ -143,7 +143,7 @@ window.initReactionsComments = function initReactionsComments() {
           ${adminBadge}
           <span class="comment-time">${timeAgo(c.ts)}</span>
         </div>
-        <div class="comment-body">${esc(c.body)}</div>
+        <div class="comment-body">${esc(String(c.body || '').replace(MARK, ''))}</div>
         ${replyBtn}
         ${replyForm}
         ${repliesHtml}
@@ -154,29 +154,158 @@ window.initReactionsComments = function initReactionsComments() {
     return items.reduce((n, c) => n + 1 + countAll(c.replies || []), 0);
   }
 
+  // ─────────────────────────────
+  // BÌNH LUẬN ĐOẠN
+  // Lưu chung với bình luận chương, thêm thẻ ở đầu nội dung: [[doan:số|mã|trích]]
+  // ─────────────────────────────
+  const MARK = /^\[\[doan:(\d+):([a-z0-9]+)\|([^\]|]*)\]\]\s*/;
+  let paras = [];
+  let openPara = null; // đoạn đang mở khung bình luận
+  const byPara = new Map();
+
+  function hashText(t) {
+    let h = 5381;
+    const s = t.replace(/\s+/g, ' ').trim();
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  const snippet = t => t.replace(/[\[\]|\n]/g, ' ').trim().slice(0, 80);
+  const marker = p => `[[doan:${p.i}:${p.hash}|${snippet(p.text)}]]\n`;
+
+  // Tìm lại đoạn: đúng vị trí trước, nếu chương đã sửa thì tìm theo nội dung.
+  function findPara(i, hash) {
+    return (paras[i] && paras[i].hash === hash) ? paras[i] : paras.find(p => p.hash === hash);
+  }
+
+  function initParagraphs() {
+    paras = [...document.querySelectorAll('#story-content p:not(.error-msg):not(.loading)')]
+      .map((el, i) => ({ el, i, text: el.textContent, hash: hashText(el.textContent) }));
+    paras.forEach(p => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pc-bubble';
+      b.setAttribute('aria-label', 'Bình luận đoạn này');
+      b.textContent = '💬';
+      b.addEventListener('click', e => { e.stopPropagation(); openPanel(p); });
+      p.el.appendChild(b);
+      p.bubble = b;
+    });
+  }
+
+  // Tách bình luận chương và bình luận đoạn (trả lời đi theo bình luận gốc).
+  function splitComments(tree) {
+    byPara.clear();
+    const chapter = [];
+    tree.forEach(root => {
+      const m = MARK.exec(root.body || '');
+      const p = m && findPara(Number(m[1]), m[2]);
+      if (p) {
+        if (!byPara.has(p)) byPara.set(p, []);
+        byPara.get(p).push(root);
+      } else chapter.push(root); // không còn tìm thấy đoạn thì hiện ở cuối chương
+    });
+    return chapter;
+  }
+
+  const panel = document.createElement('div');
+  panel.className = 'pc-panel';
+  panel.hidden = true;
+  panel.innerHTML = `
+    <div class="pc-head"><strong></strong><button type="button" class="pc-close" aria-label="Đóng">✕</button></div>
+    <blockquote class="pc-quote"></blockquote>
+    <div class="pc-list comment-list"></div>
+    <form class="comment-form pc-form">
+      <input type="text" placeholder="Tên hiển thị..." maxlength="40" required/>
+      <textarea placeholder="Bình luận đoạn này..." maxlength="1000" required></textarea>
+      <button type="submit">Gửi bình luận</button>
+    </form>`;
+  // Đặt ngoài #reader vì #reader có "contain: layout", làm position:fixed bị sai chỗ.
+  document.body.appendChild(panel);
+  const pcList = panel.querySelector('.pc-list');
+  const pcForm = panel.querySelector('.pc-form');
+
+  function openPanel(p) {
+    openPara?.el.classList.remove('pc-active');
+    openPara = p;
+    openReplyId = null;
+    p.el.classList.add('pc-active');
+    panel.querySelector('.pc-quote').textContent = p.text;
+    pcForm.reset();
+    pcForm.querySelector('button').disabled = false;
+    pcForm.querySelector('button').textContent = 'Gửi bình luận';
+    const reader = document.getElementById('reader');
+    if (reader) { // lấy màu theo nền đang đọc (sáng / vàng / tối)
+      const cs = getComputedStyle(reader);
+      ['--bg-bar', '--text', '--text-muted', '--text-light', '--accent', '--accent-soft', '--border', '--border-med']
+        .forEach(v => panel.style.setProperty(v, cs.getPropertyValue(v)));
+    }
+    panel.hidden = false;
+    document.body.classList.add('pc-open');
+    renderComments(allComments);
+  }
+  function closePanel() {
+    openPara?.el.classList.remove('pc-active');
+    openPara = null;
+    panel.hidden = true;
+    document.body.classList.remove('pc-open');
+  }
+  panel.querySelector('.pc-close').addEventListener('click', closePanel);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+  pcForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = pcForm.querySelector('input').value.trim();
+    const body = pcForm.querySelector('textarea').value.trim();
+    if (name && body) submitComment(name, marker(openPara) + body, null, pcForm);
+  });
+
+  // Mở thẳng đoạn khi vào từ trang quản trị (…#doan=mã).
+  let hashDone = false;
+  function openFromHash() {
+    if (hashDone) return;
+    hashDone = true;
+    const m = /^#doan=([a-z0-9]+)$/.exec(location.hash);
+    const p = m && paras.find(x => x.hash === m[1]);
+    if (p) { p.el.scrollIntoView({ block: 'start' }); openPanel(p); }
+  }
+
   function renderComments(items) {
     if (!listEl) return;
     allComments = items;
-    const tree = buildTree(items);
+    const chapter = splitComments(buildTree(items));
+    const total = countAll(chapter);
     const countEl = document.querySelector('.novel-comments h2');
-    if (countEl) countEl.textContent = `✦ Bình luận chương này (${items.length})`;
+    if (countEl) countEl.textContent = `✦ Bình luận chương này (${total})`;
+    listEl.innerHTML = chapter.length
+      ? chapter.map(c => renderComment(c, false)).join('')
+      : '<div class="empty-msg">Chưa có bình luận nào cho chương này. Hãy là người đầu tiên!</div>';
+    bindReplies(listEl);
 
-    if (!items.length) {
-      listEl.innerHTML = '<div class="empty-msg">Chưa có bình luận nào cho chương này. Hãy là người đầu tiên!</div>';
-      return;
+    paras.forEach(p => {
+      const n = countAll(byPara.get(p) || []);
+      p.bubble.textContent = n ? `💬 ${n}` : '💬';
+      p.bubble.classList.toggle('has', n > 0);
+    });
+    if (openPara) {
+      const roots = byPara.get(openPara) || [];
+      panel.querySelector('.pc-head strong').textContent = `Bình luận đoạn (${countAll(roots)})`;
+      pcList.innerHTML = roots.length
+        ? roots.map(c => renderComment(c, false)).join('')
+        : '<div class="empty-msg">Chưa có bình luận cho đoạn này.</div>';
+      bindReplies(pcList);
     }
-    listEl.innerHTML = tree.map(c => renderComment(c, false)).join('');
+  }
 
-    listEl.querySelectorAll('[data-reply]').forEach(btn => {
+  function bindReplies(box) {
+    box.querySelectorAll('[data-reply]').forEach(btn => {
       btn.addEventListener('click', () => {
         openReplyId = openReplyId === btn.dataset.reply ? null : btn.dataset.reply;
         renderComments(allComments);
       });
     });
-    listEl.querySelectorAll('[data-cancel-reply]').forEach(btn => {
+    box.querySelectorAll('[data-cancel-reply]').forEach(btn => {
       btn.addEventListener('click', () => { openReplyId = null; renderComments(allComments); });
     });
-    listEl.querySelectorAll('[data-reply-form]').forEach(form => {
+    box.querySelectorAll('[data-reply-form]').forEach(form => {
       form.addEventListener('submit', e => {
         e.preventDefault();
         const parentId = form.dataset.replyForm;
@@ -189,15 +318,15 @@ window.initReactionsComments = function initReactionsComments() {
   }
 
   function fetchComments() {
-    if (listEl) listEl.innerHTML = '<div class="empty-msg">Đang tải bình luận...</div>';
+    if (listEl && !allComments.length) listEl.innerHTML = '<div class="empty-msg">Đang tải bình luận...</div>';
     fetch(`/api/comments?postUrl=${encodeURIComponent(CHAPTER_KEY)}`)
       .then(r => r.json())
-      .then(d => renderComments(d.ok ? (d.data || []) : []))
+      .then(d => { renderComments(d.ok ? (d.data || []) : []); openFromHash(); })
       .catch(() => renderComments([]));
   }
 
   function submitComment(name, body, parentId, formEl) {
-    const btn = formEl ? formEl.querySelector('.btn-send') : submitBtn;
+    const btn = formEl ? formEl.querySelector('.btn-send, button[type="submit"]') : submitBtn;
     if (btn) { btn.disabled = true; btn.textContent = formEl ? 'Đang gửi...' : 'Đang gửi...'; }
 
     const payload = { postUrl: CHAPTER_KEY, postTitle: CHAPTER_TITLE, name, body };
@@ -213,6 +342,7 @@ window.initReactionsComments = function initReactionsComments() {
         if (d.ok) {
           if (formEl) {
             openReplyId = null;
+            if (formEl === pcForm) { pcForm.querySelector('textarea').value = ''; btn.disabled = false; btn.textContent = 'Gửi bình luận'; }
           } else {
             if (nameEl) nameEl.value = '';
             if (bodyEl) bodyEl.value = '';
@@ -240,6 +370,7 @@ window.initReactionsComments = function initReactionsComments() {
     submitComment(name, body, null, null);
   });
 
+  initParagraphs();
   fetchReactions();
   fetchComments();
 };
