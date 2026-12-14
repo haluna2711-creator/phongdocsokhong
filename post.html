@@ -444,6 +444,14 @@
 }
 /* Thông tin truyện luôn canh trái (trên điện thoại từng bị canh giữa theo khối) */
 .novel-meta, .meta-label, .meta-value{ text-align:left; }
+/* Khung Lưu ý */
+.note-list{list-style:none;margin:8px 0 0;padding:0;text-align:left}
+.note-list li{position:relative;padding-left:20px;margin-bottom:8px;line-height:1.6}
+.note-list li::before{content:"✦";position:absolute;left:0;color:#F8DB8F;font-size:12px}
+.note-list b{color:#F8DB8F;font-weight:700}
+.note-list .note-key{color:#FFE7A8;font-weight:700;background:rgba(248,219,143,.14);border-radius:6px;padding:4px 10px 4px 24px}
+.note-list .note-key::before{left:6px}
+.note-list .note-sub{opacity:.7;font-style:italic;font-size:.93em}
 </style>
 </head>
 <body>
@@ -601,9 +609,11 @@
       <div class="note-icon">⚠</div>
       <div class="note-content">
         <strong>Lưu ý</strong>
-        Bản edit phi thương mại và chưa có sự đồng ý của tác giả.<br/>
-        Đề nghị không mang đi nơi khác!<br/>
-        Không đảm bảo sẽ chính xác nội dung 100%.
+        <ul class="note-list">
+          <li>Bản edit <b>phi thương mại</b> và <b>chưa có sự đồng ý của tác giả</b>.</li>
+          <li class="note-key">Đề nghị không mang đi nơi khác!</li>
+          <li class="note-sub">Không đảm bảo sẽ chính xác nội dung 100%.</li>
+        </ul>
       </div>
     </div>
 
