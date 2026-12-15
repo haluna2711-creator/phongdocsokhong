@@ -187,30 +187,35 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, banners });
     }
 
-    // ── Bật/tắt tuyết rơi trên header: đọc public, đổi CHỈ admin ──
-    if (action === 'snow-get') {
+    // ── Chủ đề decor (none / christmas / halloween): đọc public, đổi CHỈ admin ──
+    if (action === 'decor-get') {
       const { data, error } = await db
         .from('app_settings')
-        .select('value')
-        .eq('key', 'snow_enabled')
-        .maybeSingle();
+        .select('key, value')
+        .in('key', ['decor_theme', 'snow_enabled']);
       if (error) return res.status(500).json({ ok: false, reason: error.message });
+      const get = (k) => (data.find((row) => row.key === k) || {}).value;
+      // Chưa lưu chủ đề lần nào thì giữ theo công tắc tuyết cũ
+      const theme = get('decor_theme') || (get('snow_enabled') === true ? 'christmas' : 'none');
       // CDN giữ 60 giây để không gọi DB ở mỗi lượt xem (admin thêm ?fresh=1)
       if (!req.query.fresh) res.setHeader('Cache-Control', 'public, s-maxage=60');
-      return res.status(200).json({ ok: true, on: !!data && data.value === true });
+      return res.status(200).json({ ok: true, theme });
     }
 
-    if (action === 'snow-set') {
+    if (action === 'decor-set') {
       if (!requireAdmin(req, res)) return;
-      const on = req.query.on === 'true';
+      const theme = String(req.query.theme || '');
+      if (!['none', 'christmas', 'halloween'].includes(theme)) {
+        return res.status(400).json({ ok: false, reason: 'invalid_theme' });
+      }
       const { error } = await db
         .from('app_settings')
         .upsert(
-          { key: 'snow_enabled', value: on, updated_at: new Date().toISOString() },
+          { key: 'decor_theme', value: theme, updated_at: new Date().toISOString() },
           { onConflict: 'key' }
         );
       if (error) return res.status(500).json({ ok: false, reason: error.message });
-      return res.status(200).json({ ok: true, on });
+      return res.status(200).json({ ok: true, theme });
     }
 
     // ── 2 dòng chữ chân trang: đọc public, lưu CHỈ admin ──
