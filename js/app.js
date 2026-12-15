@@ -254,13 +254,14 @@ async function initBannerImages() {
   } catch (_) {}
 }
 
-// Hiệu ứng Giáng sinh: tắt trong admin thì không tải snow.js
-async function initSnow() {
+// Decor theo mùa: admin không bật chủ đề nào thì không tải decor.js
+async function initDecor() {
   try {
-    const r = await (await fetch('/api/auth-register?action=snow-get')).json();
-    if (!r.on) return;
+    const r = await (await fetch('/api/auth-register?action=decor-get')).json();
+    if (!r.theme || r.theme === 'none') return;
     const s = document.createElement('script');
-    s.src = '/js/snow.js';
+    s.src = '/js/decor.js';
+    s.dataset.theme = r.theme;
     document.body.appendChild(s);
   } catch (_) {}
 }
@@ -902,8 +903,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   'requestIdleCallback' in window
-    ? requestIdleCallback(initSnow, { timeout: 3000 })
-    : setTimeout(initSnow, 800);
+    ? requestIdleCallback(initDecor, { timeout: 3000 })
+    : setTimeout(initDecor, 800);
 
   // Fetch data từ Supabase
   'requestIdleCallback' in window
