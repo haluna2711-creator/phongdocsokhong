@@ -254,6 +254,18 @@ async function initBannerImages() {
   } catch (_) {}
 }
 
+// Hiệu ứng tuyết: tắt trong admin thì không tải snow.js
+async function initSnow() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try {
+    const r = await (await fetch('/api/auth-register?action=snow-get')).json();
+    if (!r.on) return;
+    const s = document.createElement('script');
+    s.src = '/js/snow.js';
+    document.body.appendChild(s);
+  } catch (_) {}
+}
+
 function initBanner() {
   const slides = document.querySelectorAll('.banner-slide');
   if (!slides.length) return;
@@ -866,6 +878,10 @@ document.addEventListener('DOMContentLoaded', () => {
     renderLibrary();
     setTimeout(attachViewTracking, 800);
   }
+
+  'requestIdleCallback' in window
+    ? requestIdleCallback(initSnow, { timeout: 3000 })
+    : setTimeout(initSnow, 800);
 
   // Fetch data từ Supabase
   'requestIdleCallback' in window
