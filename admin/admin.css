@@ -188,3 +188,20 @@ tr:hover td{background:rgba(248,219,143,.03)}
   display:flex; align-items:center; justify-content:center;
 }
 .icon-btn:hover{color:var(--gold); border-color:var(--gold)}
+
+/* ─── CHỈNH ẢNH NỀN ─── */
+.bn-tabs{display:flex; gap:8px; margin-bottom:14px}
+button.chip-toggle{background:transparent; font-family:inherit}
+.bn-frame{
+  position:relative; overflow:hidden; background:#000; margin-bottom:14px;
+  border:1px solid var(--border-med); border-radius:8px;
+  cursor:grab; touch-action:none; user-select:none;
+}
+.bn-frame:active{cursor:grabbing}
+.bn-desktop{width:100%; aspect-ratio:1826/560}
+.bn-mobile{width:220px; aspect-ratio:390/460}
+.bn-frame img{width:100%; height:100%; object-fit:cover; filter:brightness(.45); pointer-events:none}
+.bn-frame::after{
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(to right,#0A0A0A 0%,rgba(10,10,10,.85) 35%,rgba(10,10,10,.3) 65%,transparent 100%);
+}

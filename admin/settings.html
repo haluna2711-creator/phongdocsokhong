@@ -9,6 +9,7 @@
 <body>
 <div id="app"></div>
 <script src="/admin/admin-common.js"></script>
+<script src="/admin/banner-editor.js"></script>
 <script>
 let GATE_OPEN = true;
 let ANNOUNCEMENT_TEXT = '';
@@ -17,6 +18,7 @@ async function load() {
   const [{ open }, ann] = await Promise.all([
     api('/api/auth-register?action=gate-status'),
     api('/api/auth-register?action=announcement-get'),
+    loadBanners(),
   ]);
   GATE_OPEN = open;
   ANNOUNCEMENT_TEXT = ann.text || '';
@@ -59,7 +61,10 @@ function render() {
         <button class="btn btn-gold" id="annSaveBtn">Lưu thông báo</button>
       </div>
     </div>
+
+    ${bannerCardHtml()}
   `);
+  initBannerEditor();
 
   document.getElementById('gateSwitch').addEventListener('change', onToggleGate);
 
