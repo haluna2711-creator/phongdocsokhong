@@ -349,17 +349,16 @@
 }
 
 .tc-badge {
-  position: absolute; top: 0; right: 0;
+  position: absolute; top: 8px; right: 8px;
   display: flex; align-items: center; gap: 5px;
-  padding: 5px 12px 5px 9px;
-  background: #F8DB8F;
-  color: #0A0A0A;
+  padding: 4px 10px;
+  background: rgba(248,219,143,0.15);
+  color: #F8DB8F;
   font-family: 'Vollkorn', serif;
   font-size: 10px; font-weight: 700;
-  letter-spacing: .12em; text-transform: uppercase;
-  border-bottom-left-radius: 8px;
-  border-bottom: 1px solid #c8a840;
-  border-left: 1px solid #c8a840;
+  letter-spacing: .1em; text-transform: uppercase;
+  border: 1px solid rgba(248,219,143,0.35);
+  border-radius: 4px;
   z-index: 10;
   user-select: none;
 }
@@ -544,7 +543,7 @@
       </div>
       <div class="tc-badge" id="tcBadge">
         <span style="font-size:11px">✦</span>
-        <span id="tcBadgeText">đang ra</span>
+        <span id="tcBadgeText">đang tiến hành</span>
       </div>
       <div class="novel-info">
         <h1 id="novelTitle"></h1>
@@ -895,7 +894,7 @@ document.getElementById('saveBtn').addEventListener('click', function(){
 function escHtml(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
 const STATUS_LABEL = { ongoing: 'Đang tiến hành', completed: 'Hoàn thành', dropped: 'Tạm dừng' };
-const STATUS_BADGE  = { ongoing: 'đang ra', completed: 'full', dropped: 'tạm dừng' };
+const STATUS_BADGE  = { ongoing: 'đang tiến hành', completed: 'hoàn thành', dropped: 'tạm dừng' };
 
 function novelSlugFromPath() {
   const parts = location.pathname.split('/').filter(Boolean);
