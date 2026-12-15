@@ -14,12 +14,17 @@
 let GATE_OPEN = true;
 let ANNOUNCEMENT_TEXT = '';
 let SNOW_ON = false;
+let FOOTER = {
+  line1: 'Phòng Đọc Số 0 · Ẩn Mình Trong Gay Trận',
+  line2: 'Cảm ơn chủ sốp Noisy Team đã hướng dẫn tui cook web này',
+};
 
 async function load() {
   const [{ open }, ann] = await Promise.all([
     api('/api/auth-register?action=gate-status'),
     api('/api/auth-register?action=announcement-get'),
     loadBanners(),
+    api('/api/auth-register?action=footer-get&fresh=1').then(r => { if (r.footer) FOOTER = r.footer; }),
     api('/api/auth-register?action=snow-get&fresh=1').then(r => { SNOW_ON = r.on; }),
   ]);
   GATE_OPEN = open;
@@ -67,6 +72,16 @@ function render() {
     ${bannerCardHtml()}
 
     <div class="card">
+      <h2>Chữ chân trang</h2>
+      <p class="hint" style="margin-bottom:16px">"© năm" được thêm tự động trước dòng 2. Để trống ô nào thì ẩn chữ ở dòng đó.</p>
+      <div class="field"><label for="footer1">Dòng 2</label>
+        <input type="text" id="footer1" maxlength="200" value="${escHtml(FOOTER.line1)}"/></div>
+      <div class="field"><label for="footer2">Dòng 3</label>
+        <input type="text" id="footer2" maxlength="200" value="${escHtml(FOOTER.line2)}"/></div>
+      <div style="text-align:right"><button class="btn btn-gold" id="footerSaveBtn">Lưu chân trang</button></div>
+    </div>
+
+    <div class="card">
       <h2>Giáng sinh</h2>
       <p class="hint" style="margin-bottom:16px">Tuyết rơi trên header và con trỏ chuột hình người tuyết (chỉ trên máy tính). Độc giả thấy thay đổi sau khoảng 1 phút khi tải lại trang.</p>
       <div class="gate-row">
@@ -79,6 +94,10 @@ function render() {
     </div>
   `);
   initBannerEditor();
+  document.getElementById('footerSaveBtn').addEventListener('click', onSaveFooter);
+  // Giữ chữ đang gõ khi trang vẽ lại (vd. bật/tắt cổng đăng ký)
+  document.getElementById('footer1').addEventListener('input', e => { FOOTER.line1 = e.target.value; });
+  document.getElementById('footer2').addEventListener('input', e => { FOOTER.line2 = e.target.value; });
   document.getElementById('snowSwitch').addEventListener('change', onToggleSnow);
 
   document.getElementById('gateSwitch').addEventListener('change', onToggleGate);
@@ -109,6 +128,18 @@ async function onSaveAnnouncement() {
     btn.disabled = false;
     btn.textContent = 'Lưu thông báo';
   }
+}
+
+async function onSaveFooter(e) {
+  const btn = e.target;
+  btn.disabled = true;
+  try {
+    await api('/api/auth-register?action=footer-set', { method: 'POST', body: FOOTER });
+    toast('Đã lưu chân trang', 'ok');
+  } catch (err) {
+    toast('Lỗi: ' + err.message, 'err');
+  }
+  btn.disabled = false;
 }
 
 async function onToggleSnow(e) {
