@@ -17,6 +17,8 @@ let DETECTED = [];      // [{title, content, num}]
 let EXISTING = [];      // chương đã có trong DB của truyện đang chọn
 let scheduleDays = [2,3,4,5]; // mặc định Thứ 3–Thứ 6, giống ví dụ Inkitt
 let publishMode = 'scheduled'; // draft | scheduled | publish_now
+// Giữ giá trị các ô lịch khi trang vẽ lại (vd. bấm chọn thêm ngày)
+let scheduleForm = { startDate: '', timeOfDay: '17:00', timezone: 'Asia/Bangkok', chaptersPerSlot: '1', startFrom: 'now' };
 let currentVolume = ''; // Quyển áp dụng cho đợt đăng chương này (vd "Quyển 1: Săn Ma")
 
 // ── State cho khu vực xoá chương ──
@@ -69,7 +71,8 @@ function inferScheduleCfg(list) {
 function computeSlotTimes(count, cfg) {
   const off = (TZ_OFFSET[cfg.timezone] ?? 7) * 3600000;
   const [hh, mm] = (cfg.time || '17:00').split(':').map(Number);
-  const now = Date.now();
+  const startMs = cfg.startDate ? Date.parse(cfg.startDate + 'T00:00:00Z') - off : 0;
+  const now = Math.max(Date.now(), startMs - 1);
   const local = new Date(now + off);
   let dayStart = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
   const out = [];
@@ -201,6 +204,7 @@ function render() {
   document.getElementById('novelSelect').addEventListener('change', async (e) => {
     selectedNovelId = e.target.value;
     resumeCfg = null;
+    scheduleForm.startDate = '';
     DETECTED = [];
     selectedChapterIds.clear();
     volumeFilterDelete = '';
@@ -329,6 +333,11 @@ function renderScheduleCard() {
 
       ${publishMode === 'scheduled' ? `
         <div class="grid-2">
+          <div class="field" style="grid-column:1/-1;max-width:260px">
+            <label for="startDate">Ngày bắt đầu đăng</label>
+            <input type="date" id="startDate" value="${scheduleForm.startDate}" style="color-scheme:dark;width:100%;background:var(--black);border:1px solid var(--border-med);border-radius:6px;padding:9px 12px;color:var(--white)"/>
+            <p class="hint">Để trống = bắt đầu từ mốc gần nhất.</p>
+          </div>
           <div class="field">
             <label>Các ngày đăng trong tuần</label>
             <div class="checkbox-row" id="dayChips">
@@ -337,12 +346,12 @@ function renderScheduleCard() {
           </div>
           <div class="field">
             <label>Giờ đăng</label>
-            <input type="time" id="timeOfDay" value="17:00"/>
+            <input type="time" id="timeOfDay" value="${scheduleForm.timeOfDay}"/>
           </div>
           <div class="field">
             <label>Múi giờ</label>
             <select id="timezone">
-              <option value="Asia/Bangkok" selected>Asia/Bangkok (UTC+7)</option>
+              <option value="Asia/Bangkok">Asia/Bangkok (UTC+7)</option>
               <option value="Asia/Ho_Chi_Minh">Asia/Ho_Chi_Minh (UTC+7)</option>
               <option value="Asia/Shanghai">Asia/Shanghai (UTC+8)</option>
               <option value="UTC">UTC</option>
@@ -350,16 +359,17 @@ function renderScheduleCard() {
           </div>
           <div class="field">
             <label>Số chương / mỗi lần đăng</label>
-            <input type="number" id="chaptersPerSlot" value="1" min="1"/>
+            <input type="number" id="chaptersPerSlot" value="${scheduleForm.chaptersPerSlot}" min="1"/>
           </div>
           <div class="field" style="grid-column:1/-1">
             <label>Bắt đầu lịch từ</label>
             <select id="startFrom">
-              <option value="now">Ngay từ hôm nay (mốc gần nhất phù hợp)</option>
+              <option value="now">Mốc gần nhất phù hợp (từ ngày bắt đầu nếu có chọn)</option>
               <option value="after_last">Sau chương đã lên lịch/đăng gần nhất của truyện này</option>
             </select>
           </div>
         </div>
+        <p class="hint" id="firstSlotHint"></p>
         <p class="hint">Ví dụ: chọn T3–T6, giờ 17:06 ⇒ mỗi Thứ 3, 4, 5, 6 sẽ tự động đăng 1 chương, giống lịch của Inkitt.</p>
         ${EXISTING.some(c => c.status === 'paused') ? `<p class="hint" style="color:var(--danger,#c0392b)">Truyện này đang tạm dừng lịch đăng — chương mới lên lịch ở đây sẽ vẫn tự đăng bình thường. Nếu muốn đăng cùng lịch đã dừng, hãy khởi động lại lịch trước.</p>` : ''}
       ` : ''}
@@ -521,6 +531,23 @@ function bindInteractivity() {
     });
   });
 
+  const showFirstSlot = () => {
+    const hint = document.getElementById('firstSlotHint');
+    if (!hint) return;
+    const f = scheduleForm;
+    const first = f.startFrom === 'now' && scheduleDays.length
+      ? computeSlotTimes(1, { days: scheduleDays, time: f.timeOfDay, timezone: f.timezone, perSlot: 1, startDate: f.startDate })[0]
+      : null;
+    hint.textContent = first ? `Mốc đăng đầu tiên: ${fmtDate(first)} (giờ trên máy bạn).` : '';
+  };
+  Object.keys(scheduleForm).forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.value = scheduleForm[id];
+    el.addEventListener('change', () => { scheduleForm[id] = el.value; showFirstSlot(); });
+  });
+  showFirstSlot();
+
   const submitBtn = document.getElementById('submitBtn');
   if (submitBtn) submitBtn.addEventListener('click', submitBulk);
 
@@ -633,6 +660,7 @@ async function submitBulk() {
       timezone: document.getElementById('timezone').value,
       chaptersPerSlot: parseInt(document.getElementById('chaptersPerSlot').value || '1', 10),
       startFrom: document.getElementById('startFrom').value,
+      startDate: document.getElementById('startDate').value,
     };
     // Nhớ cấu hình lịch để dùng lại khi tạm dừng → khởi động lại
     saveScheduleCfg({
@@ -640,6 +668,7 @@ async function submitBulk() {
       time: body.schedule.timeOfDay,
       timezone: body.schedule.timezone,
       perSlot: body.schedule.chaptersPerSlot,
+      startDate: body.schedule.startDate,
     });
     resumeCfg = null;
   }
