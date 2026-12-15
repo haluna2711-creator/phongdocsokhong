@@ -13,12 +13,14 @@
 <script>
 let GATE_OPEN = true;
 let ANNOUNCEMENT_TEXT = '';
+let SNOW_ON = false;
 
 async function load() {
   const [{ open }, ann] = await Promise.all([
     api('/api/auth-register?action=gate-status'),
     api('/api/auth-register?action=announcement-get'),
     loadBanners(),
+    api('/api/auth-register?action=snow-get&fresh=1').then(r => { SNOW_ON = r.on; }),
   ]);
   GATE_OPEN = open;
   ANNOUNCEMENT_TEXT = ann.text || '';
@@ -63,8 +65,21 @@ function render() {
     </div>
 
     ${bannerCardHtml()}
+
+    <div class="card">
+      <h2>Tuyết rơi trên header</h2>
+      <p class="hint" style="margin-bottom:16px">Áp dụng cho các trang có header. Độc giả thấy thay đổi sau khoảng 1 phút khi tải lại trang.</p>
+      <div class="gate-row">
+        <span class="gate-status ${SNOW_ON ? 'is-open' : 'is-closed'}" id="snowStatus">${SNOW_ON ? '● Đang BẬT' : '● Đang TẮT'}</span>
+        <label class="switch">
+          <input type="checkbox" id="snowSwitch" ${SNOW_ON ? 'checked' : ''}/>
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
   `);
   initBannerEditor();
+  document.getElementById('snowSwitch').addEventListener('change', onToggleSnow);
 
   document.getElementById('gateSwitch').addEventListener('change', onToggleGate);
 
@@ -94,6 +109,22 @@ async function onSaveAnnouncement() {
     btn.disabled = false;
     btn.textContent = 'Lưu thông báo';
   }
+}
+
+async function onToggleSnow(e) {
+  const input = e.target;
+  input.disabled = true;
+  try {
+    ({ on: SNOW_ON } = await api(`/api/auth-register?action=snow-set&on=${input.checked}`));
+    toast(SNOW_ON ? 'Đã BẬT tuyết rơi' : 'Đã TẮT tuyết rơi', 'ok');
+  } catch (err) {
+    toast('Lỗi: ' + err.message, 'err');
+  }
+  input.checked = SNOW_ON;
+  input.disabled = false;
+  const st = document.getElementById('snowStatus');
+  st.textContent = SNOW_ON ? '● Đang BẬT' : '● Đang TẮT';
+  st.className = 'gate-status ' + (SNOW_ON ? 'is-open' : 'is-closed');
 }
 
 async function onToggleGate(e) {
