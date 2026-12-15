@@ -254,9 +254,8 @@ async function initBannerImages() {
   } catch (_) {}
 }
 
-// Hiệu ứng tuyết: tắt trong admin thì không tải snow.js
+// Hiệu ứng Giáng sinh: tắt trong admin thì không tải snow.js
 async function initSnow() {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   try {
     const r = await (await fetch('/api/auth-register?action=snow-get')).json();
     if (!r.on) return;
