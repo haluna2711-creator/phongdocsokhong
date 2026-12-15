@@ -213,6 +213,34 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, on });
     }
 
+    // ── 2 dòng chữ chân trang: đọc public, lưu CHỈ admin ──
+    if (action === 'footer-get') {
+      const { data, error } = await db
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'footer_text')
+        .maybeSingle();
+      if (error) return res.status(500).json({ ok: false, reason: error.message });
+      if (!req.query.fresh) res.setHeader('Cache-Control', 'public, s-maxage=60');
+      return res.status(200).json({ ok: true, footer: data ? data.value : null });
+    }
+
+    if (action === 'footer-set') {
+      if (!requireAdmin(req, res)) return;
+      if (req.method !== 'POST') return res.status(405).json({ ok: false, reason: 'method_not_allowed' });
+      const body = req.body || {};
+      const clean = (v) => String(v || '').trim().slice(0, 200);
+      const footer = { line1: clean(body.line1), line2: clean(body.line2) };
+      const { error } = await db
+        .from('app_settings')
+        .upsert(
+          { key: 'footer_text', value: footer, updated_at: new Date().toISOString() },
+          { onConflict: 'key' }
+        );
+      if (error) return res.status(500).json({ ok: false, reason: error.message });
+      return res.status(200).json({ ok: true, footer });
+    }
+
     const email = String(req.query.email || '').trim().toLowerCase();
 
     // Check định dạng CHẶT (không chỉ "có dấu @"). Áp dụng cho mọi action
