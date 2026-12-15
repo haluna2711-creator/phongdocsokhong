@@ -233,6 +233,27 @@ async function initAnnouncement() {
 // ════════════════════════════════════
 // BANNER SLIDESHOW
 // ════════════════════════════════════
+// Thay nền mặc định bằng ảnh admin đã chọn; ảnh lỗi thì giữ nền mặc định
+async function initBannerImages() {
+  try {
+    const r = await (await fetch('/api/auth-register?action=banners-get')).json();
+    document.querySelectorAll('.banner-slide').forEach((slide, i) => {
+      const b = r.banners && r.banners[i];
+      if (!b || !b.url) return;
+      const img = new Image();
+      img.alt = '';
+      img.style.objectPosition = img.style.transformOrigin = `${b.x}% ${b.y}%`;
+      img.style.transform = `scale(${b.zoom})`;
+      img.onload = () => {
+        const box = slide.querySelector('.banner-slide-placeholder');
+        box.style.overflow = 'hidden';
+        box.replaceChildren(img);
+      };
+      img.src = b.url;
+    });
+  } catch (_) {}
+}
+
 function initBanner() {
   const slides = document.querySelectorAll('.banner-slide');
   if (!slides.length) return;
@@ -827,6 +848,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initBTT();
   initFollow();
   initBanner();
+  initBannerImages();
   initAnnouncement();
   initCarousel();
   initCoverflow();
