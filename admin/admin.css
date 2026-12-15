@@ -205,3 +205,11 @@ button.chip-toggle{background:transparent; font-family:inherit}
   content:''; position:absolute; inset:0; pointer-events:none;
   background:linear-gradient(to right,#0A0A0A 0%,rgba(10,10,10,.85) 35%,rgba(10,10,10,.3) 65%,transparent 100%);
 }
+
+/* ─── THU GỌN Ô CÀI ĐẶT ─── */
+.card.collapsible > h2{display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; user-select:none}
+.card-toggle{background:none; border:0; color:var(--gold); cursor:pointer; font-size:13px; width:28px; height:28px; flex-shrink:0; transition:transform .15s}
+.card.collapsed{padding-top:12px; padding-bottom:12px}
+.card.collapsed > h2{margin-bottom:0}
+.card.collapsed > :not(h2){display:none !important}
+.card.collapsed .card-toggle{transform:rotate(-90deg)}

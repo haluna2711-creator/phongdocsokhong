@@ -94,6 +94,7 @@ function render() {
     </div>
   `);
   initBannerEditor();
+  initCollapsibleCards();
   document.getElementById('footerSaveBtn').addEventListener('click', onSaveFooter);
   // Giữ chữ đang gõ khi trang vẽ lại (vd. bật/tắt cổng đăng ký)
   document.getElementById('footer1').addEventListener('input', e => { FOOTER.line1 = e.target.value; });
@@ -173,6 +174,41 @@ async function onToggleGate(e) {
     e.target.disabled = false;
     render();
   }
+}
+
+// Thu gọn / mở từng ô; nhớ trạng thái trên trình duyệt này.
+// Ô mới thêm sau này (dạng .card có <h2>) tự có nút, không cần sửa gì thêm.
+function initCollapsibleCards() {
+  const KEY = 'pds_settings_collapsed';
+  let closed = [];
+  try { closed = JSON.parse(localStorage.getItem(KEY)) || []; } catch (_) {}
+
+  document.querySelectorAll('main .card').forEach(card => {
+    const h2 = card.querySelector(':scope > h2');
+    if (!h2) return;
+    const name = h2.textContent.trim();
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'card-toggle';
+    btn.textContent = '▼';
+    btn.setAttribute('aria-label', 'Ẩn/hiện ' + name);
+    h2.appendChild(btn);
+    card.classList.add('collapsible');
+
+    const set = isClosed => {
+      card.classList.toggle('collapsed', isClosed);
+      btn.setAttribute('aria-expanded', String(!isClosed));
+    };
+    set(closed.includes(name));
+
+    h2.addEventListener('click', () => {
+      const isClosed = !card.classList.contains('collapsed');
+      set(isClosed);
+      closed = closed.filter(n => n !== name);
+      if (isClosed) closed.push(name);
+      try { localStorage.setItem(KEY, JSON.stringify(closed)); } catch (_) {}
+    });
+  });
 }
 
 bootAdmin('settings', load);
