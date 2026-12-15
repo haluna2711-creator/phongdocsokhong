@@ -67,8 +67,8 @@ function render() {
     ${bannerCardHtml()}
 
     <div class="card">
-      <h2>Tuyết rơi trên header</h2>
-      <p class="hint" style="margin-bottom:16px">Áp dụng cho các trang có header. Độc giả thấy thay đổi sau khoảng 1 phút khi tải lại trang.</p>
+      <h2>Giáng sinh</h2>
+      <p class="hint" style="margin-bottom:16px">Tuyết rơi trên header và con trỏ chuột hình người tuyết (chỉ trên máy tính). Độc giả thấy thay đổi sau khoảng 1 phút khi tải lại trang.</p>
       <div class="gate-row">
         <span class="gate-status ${SNOW_ON ? 'is-open' : 'is-closed'}" id="snowStatus">${SNOW_ON ? '● Đang BẬT' : '● Đang TẮT'}</span>
         <label class="switch">
@@ -116,7 +116,7 @@ async function onToggleSnow(e) {
   input.disabled = true;
   try {
     ({ on: SNOW_ON } = await api(`/api/auth-register?action=snow-set&on=${input.checked}`));
-    toast(SNOW_ON ? 'Đã BẬT tuyết rơi' : 'Đã TẮT tuyết rơi', 'ok');
+    toast(SNOW_ON ? 'Đã BẬT Giáng sinh' : 'Đã TẮT Giáng sinh', 'ok');
   } catch (err) {
     toast('Lỗi: ' + err.message, 'err');
   }
