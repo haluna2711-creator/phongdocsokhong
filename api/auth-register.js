@@ -148,6 +148,45 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, text });
     }
 
+    // ── 3 ảnh nền đầu trang chủ: đọc public, lưu CHỈ admin ──
+    if (action === 'banners-get') {
+      const { data, error } = await db
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'hero_banners')
+        .maybeSingle();
+      if (error) return res.status(500).json({ ok: false, reason: error.message });
+      const banners = data && Array.isArray(data.value) ? data.value : [];
+      return res.status(200).json({ ok: true, banners });
+    }
+
+    if (action === 'banners-set') {
+      if (!requireAdmin(req, res)) return;
+      const list = req.body && req.body.banners;
+      if (req.method !== 'POST' || !Array.isArray(list) || list.length !== 3) {
+        return res.status(400).json({ ok: false, reason: 'invalid_banners' });
+      }
+      const num = (v, min, max, def) =>
+        Number.isFinite(Number(v)) ? Math.min(max, Math.max(min, Number(v))) : def;
+      const banners = list.map((b) => {
+        const url = String((b && b.url) || '').trim().slice(0, 1000);
+        return {
+          url: /^https:\/\//i.test(url) ? url : '',
+          x: num(b && b.x, 0, 100, 50),
+          y: num(b && b.y, 0, 100, 50),
+          zoom: num(b && b.zoom, 1, 3, 1),
+        };
+      });
+      const { error } = await db
+        .from('app_settings')
+        .upsert(
+          { key: 'hero_banners', value: banners, updated_at: new Date().toISOString() },
+          { onConflict: 'key' }
+        );
+      if (error) return res.status(500).json({ ok: false, reason: error.message });
+      return res.status(200).json({ ok: true, banners });
+    }
+
     const email = String(req.query.email || '').trim().toLowerCase();
 
     // Check định dạng CHẶT (không chỉ "có dấu @"). Áp dụng cho mọi action
