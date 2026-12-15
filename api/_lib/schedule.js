@@ -11,7 +11,7 @@ const { DateTime } = require('luxon');
  *
  * Trả về mảng ISO string (UTC), độ dài = count.
  */
-function computeNextSlots({ daysOfWeek, timeOfDay, timezone, chaptersPerSlot = 1, count, after }) {
+function computeNextSlots({ daysOfWeek, timeOfDay, timezone, chaptersPerSlot = 1, count, after, startDate }) {
   if (!Array.isArray(daysOfWeek) || daysOfWeek.length === 0) {
     throw new Error('daysOfWeek phải có ít nhất 1 ngày.');
   }
@@ -20,6 +20,12 @@ function computeNextSlots({ daysOfWeek, timeOfDay, timezone, chaptersPerSlot = 1
 
   let cursor = after ? DateTime.fromISO(after, { zone }) : DateTime.now().setZone(zone);
   if (!cursor.isValid) cursor = DateTime.now().setZone(zone);
+
+  // Ngày bắt đầu đăng: không sinh mốc nào trước 00:00 của ngày này
+  if (/^\d{4}-\d{2}-\d{2}$/.test(startDate || '')) {
+    const start = DateTime.fromISO(startDate, { zone });
+    if (start.isValid && start > cursor) cursor = start.minus({ milliseconds: 1 });
+  }
 
   const slots = [];
   // bắt đầu quét từ đầu ngày hiện tại của cursor để không bỏ sót slot hôm nay
