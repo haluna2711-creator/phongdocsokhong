@@ -94,6 +94,7 @@ module.exports = async function handler(req, res) {
       chaptersPerSlot: schedule.chaptersPerSlot || 1,
       count: fresh.length,
       after,
+      startDate: schedule.startDate,
     });
   }
 
