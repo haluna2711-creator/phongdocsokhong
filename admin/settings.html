@@ -13,7 +13,11 @@
 <script>
 let GATE_OPEN = true;
 let ANNOUNCEMENT_TEXT = '';
-let SNOW_ON = false;
+let DECOR = 'none';
+const DECOR_THEMES = [
+  { key: 'christmas', name: 'Giáng sinh', desc: 'Tuyết rơi trên header, con trỏ người tuyết' },
+  { key: 'halloween', name: 'Halloween', desc: 'Lá vàng rơi trên header, con trỏ quả bí ngô' },
+];
 let FOOTER = {
   line1: 'Phòng Đọc Số 0 · Ẩn Mình Trong Gay Trận',
   line2: 'Cảm ơn chủ sốp Noisy Team đã hướng dẫn tui cook web này',
@@ -25,7 +29,7 @@ async function load() {
     api('/api/auth-register?action=announcement-get'),
     loadBanners(),
     api('/api/auth-register?action=footer-get&fresh=1').then(r => { if (r.footer) FOOTER = r.footer; }),
-    api('/api/auth-register?action=snow-get&fresh=1').then(r => { SNOW_ON = r.on; }),
+    api('/api/auth-register?action=decor-get&fresh=1').then(r => { DECOR = r.theme; }),
   ]);
   GATE_OPEN = open;
   ANNOUNCEMENT_TEXT = ann.text || '';
@@ -82,15 +86,19 @@ function render() {
     </div>
 
     <div class="card">
-      <h2>Giáng sinh</h2>
-      <p class="hint" style="margin-bottom:16px">Tuyết rơi trên header và con trỏ chuột hình người tuyết (chỉ trên máy tính). Độc giả thấy thay đổi sau khoảng 1 phút khi tải lại trang.</p>
-      <div class="gate-row">
-        <span class="gate-status ${SNOW_ON ? 'is-open' : 'is-closed'}" id="snowStatus">${SNOW_ON ? '● Đang BẬT' : '● Đang TẮT'}</span>
-        <label class="switch">
-          <input type="checkbox" id="snowSwitch" ${SNOW_ON ? 'checked' : ''}/>
-          <span class="slider"></span>
-        </label>
-      </div>
+      <h2>Decor</h2>
+      <p class="hint" style="margin-bottom:16px">Mỗi lúc chỉ bật được một chủ đề. Con trỏ chuột chỉ có trên máy tính. Độc giả thấy thay đổi sau khoảng 1 phút khi tải lại trang.</p>
+      ${DECOR_THEMES.map(t => `
+        <div class="gate-row" style="margin-top:14px">
+          <div>
+            <div class="gate-status ${DECOR === t.key ? 'is-open' : ''}">${DECOR === t.key ? '● ' : ''}${t.name}</div>
+            <div class="hint">${t.desc}</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" class="decor-switch" data-theme="${t.key}" aria-label="${t.name}" ${DECOR === t.key ? 'checked' : ''}/>
+            <span class="slider"></span>
+          </label>
+        </div>`).join('')}
     </div>
   `);
   initBannerEditor();
@@ -99,7 +107,7 @@ function render() {
   // Giữ chữ đang gõ khi trang vẽ lại (vd. bật/tắt cổng đăng ký)
   document.getElementById('footer1').addEventListener('input', e => { FOOTER.line1 = e.target.value; });
   document.getElementById('footer2').addEventListener('input', e => { FOOTER.line2 = e.target.value; });
-  document.getElementById('snowSwitch').addEventListener('change', onToggleSnow);
+  document.querySelectorAll('.decor-switch').forEach(el => el.addEventListener('change', onToggleDecor));
 
   document.getElementById('gateSwitch').addEventListener('change', onToggleGate);
 
@@ -143,20 +151,17 @@ async function onSaveFooter(e) {
   btn.disabled = false;
 }
 
-async function onToggleSnow(e) {
-  const input = e.target;
-  input.disabled = true;
+async function onToggleDecor(e) {
+  const want = e.target.checked ? e.target.dataset.theme : 'none';
+  document.querySelectorAll('.decor-switch').forEach(el => { el.disabled = true; });
   try {
-    ({ on: SNOW_ON } = await api(`/api/auth-register?action=snow-set&on=${input.checked}`));
-    toast(SNOW_ON ? 'Đã BẬT Giáng sinh' : 'Đã TẮT Giáng sinh', 'ok');
+    ({ theme: DECOR } = await api(`/api/auth-register?action=decor-set&theme=${want}`));
+    const t = DECOR_THEMES.find(x => x.key === DECOR);
+    toast(t ? `Đã bật ${t.name}` : 'Đã tắt decor', 'ok');
   } catch (err) {
     toast('Lỗi: ' + err.message, 'err');
   }
-  input.checked = SNOW_ON;
-  input.disabled = false;
-  const st = document.getElementById('snowStatus');
-  st.textContent = SNOW_ON ? '● Đang BẬT' : '● Đang TẮT';
-  st.className = 'gate-status ' + (SNOW_ON ? 'is-open' : 'is-closed');
+  render();
 }
 
 async function onToggleGate(e) {
