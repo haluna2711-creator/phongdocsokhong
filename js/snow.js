@@ -9,20 +9,35 @@
   const ctx = cv.getContext('2d');
   let w = 0, h = 0, flakes = [], raf = 0, last = 0, onScreen = true;
 
+  // Vẽ bông tuyết 6 cánh một lần, sau đó chỉ sao chép lại (rất nhẹ)
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 32;
+  const g = sprite.getContext('2d');
+  g.translate(16, 16);
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.lineCap = 'round';
+  g.beginPath();
+  for (let i = 0; i < 6; i++) {
+    g.moveTo(0, 0); g.lineTo(0, -14);
+    g.moveTo(-4, -13); g.lineTo(0, -9); g.lineTo(4, -13);   // nhánh nhỏ
+    g.rotate(Math.PI / 3);
+  }
+  g.stroke();
+
   const flake = () => ({
     x: Math.random() * w, y: Math.random() * h,
-    r: 0.8 + Math.random() * 1.8,
+    r: 3 + Math.random() * 4,        // nửa kích thước bông (px)
     v: 12 + Math.random() * 22,      // px mỗi giây
     p: Math.random() * 6.28,         // pha đung đưa
   });
 
+  let dpr = 1;
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     w = header.clientWidth; h = header.clientHeight;
     cv.width = w * dpr; cv.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const mobile = w <= 768;
-    flakes = Array.from({ length: mobile ? 18 : Math.min(60, Math.round(w / 28)) }, flake);
+    flakes = Array.from({ length: mobile ? 14 : Math.min(40, Math.round(w / 45)) }, flake);
   }
 
   function frame(t) {
@@ -31,18 +46,19 @@
     if (dt < 1 / 31) return;         // giới hạn ~30 khung/giây cho đỡ tốn pin
     last = t;
     const step = Math.min(dt, 0.1);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(255,255,255,.75)';
-    ctx.beginPath();
+    ctx.globalAlpha = 0.75;
     for (const f of flakes) {
       f.y += f.v * step;
       f.p += step;
       f.x += Math.sin(f.p) * 8 * step;
       if (f.y > h + f.r) { f.y = -f.r; f.x = Math.random() * w; }
-      ctx.moveTo(f.x + f.r, f.y);
-      ctx.arc(f.x, f.y, f.r, 0, 6.29);
+      const a = f.p * 0.5;           // xoay chậm
+      const c = Math.cos(a) * dpr, n = Math.sin(a) * dpr;
+      ctx.setTransform(c, n, -n, c, f.x * dpr, f.y * dpr);
+      ctx.drawImage(sprite, -f.r, -f.r, f.r * 2, f.r * 2);
     }
-    ctx.fill();
   }
 
   // Chỉ chạy khi header đang nhìn thấy và tab đang mở
