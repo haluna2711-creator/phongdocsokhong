@@ -265,6 +265,28 @@ async function initSnow() {
   } catch (_) {}
 }
 
+// Chữ chân trang do admin đặt. Nhớ lại bản lần trước để không bị nháy chữ cũ.
+function applyFooter(f) {
+  const year = document.getElementById('footerYearPds');
+  if (!f || !year) return;
+  const box = year.parentNode;
+  while (year.nextSibling) year.nextSibling.remove();
+  const line2 = document.createElement('span');
+  line2.style.display = 'block';
+  line2.textContent = f.line2;
+  box.append(f.line1 ? ' ' + f.line1 : '', line2);
+}
+
+async function initFooter() {
+  try { applyFooter(JSON.parse(localStorage.getItem('pds_footer'))); } catch (_) {}
+  try {
+    const r = await (await fetch('/api/auth-register?action=footer-get')).json();
+    if (!r.footer) return;
+    applyFooter(r.footer);
+    localStorage.setItem('pds_footer', JSON.stringify(r.footer));
+  } catch (_) {}
+}
+
 function initBanner() {
   const slides = document.querySelectorAll('.banner-slide');
   if (!slides.length) return;
@@ -858,6 +880,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initSearch();
   initBTT();
   initFollow();
+  initFooter();
   initBanner();
   initBannerImages();
   initAnnouncement();
