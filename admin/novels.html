@@ -43,10 +43,79 @@ function orderedLabelIds() {
   return [...selectedLabels.filter(id => !isDamMy(id)), ...selectedLabels.filter(isDamMy)];
 }
 
+// Bỏ dấu để tìm "co dai" vẫn ra "Cổ Đại" (cùng cách tạo slug với api/labels.js)
+function slugOf(str) {
+  return String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+let creatingLabel = false;
+
+function genreQuery() {
+  const el = document.getElementById('genreSearch');
+  return el ? el.value.trim().replace(/\s+/g, ' ') : '';
+}
+
+function matchingLabels() {
+  const q = slugOf(genreQuery());
+  return q ? LABELS.filter(l => slugOf(l.name).includes(q)) : LABELS;
+}
+
+function exactLabel() {
+  const q = slugOf(genreQuery());
+  return LABELS.find(l => slugOf(l.name) === q || l.slug === q);
+}
+
+function refreshChips() {
+  document.getElementById('labelChips').innerHTML = chipsHtml();
+  bindChips();
+  const name = genreQuery();
+  const btn = document.getElementById('createLabelBtn');
+  btn.hidden = !slugOf(name) || !!exactLabel();
+  btn.style.display = btn.hidden ? 'none' : ''; // .btn có display riêng, đè mất [hidden]
+  btn.disabled = creatingLabel;
+  btn.textContent = creatingLabel ? 'Đang tạo…' : `+ Tạo thể loại “${name}”`;
+}
+
+// Tạo ngay tại form (không render lại cả trang nên không mất dữ liệu đang nhập)
+async function createLabel() {
+  const name = genreQuery();
+  if (creatingLabel || !slugOf(name) || exactLabel()) return;
+  const input = document.getElementById('genreSearch');
+  creatingLabel = true;
+  refreshChips();
+  try {
+    const { label } = await api('/api/labels', { method: 'POST', body: { name } });
+    LABELS.push(label);
+    LABELS.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    // Chỉ tự chọn nếu form lúc bấm tạo vẫn còn mở
+    if (input.isConnected) { selectedLabels.push(label.id); input.value = ''; }
+    toast('Đã tạo thể loại “' + label.name + '”', 'ok');
+  } catch (e) { toast('Lỗi: ' + e.message, 'err'); }
+  creatingLabel = false;
+  if (document.getElementById('genreSearch')) refreshChips();
+}
+
+function onGenreKey(e) {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  if (!slugOf(genreQuery())) return;
+  const matches = matchingLabels();
+  const pick = exactLabel() || (matches.length === 1 ? matches[0] : null);
+  if (pick) {
+    if (!selectedLabels.includes(pick.id)) selectedLabels.push(pick.id);
+    e.target.value = '';
+    refreshChips();
+  } else if (!matches.length) {
+    createLabel();
+  }
+}
+
 function chipsHtml() {
-  if (!LABELS.length) return '<span class="hint">Chưa có thể loại — tạo ở trang Thể loại.</span>';
+  if (!LABELS.length) return '<span class="hint">Chưa có thể loại — gõ tên ở ô trên để tạo.</span>';
   const genreOrder = selectedLabels.filter(id => !isDamMy(id));
-  return LABELS.map(l => {
+  return matchingLabels().map(l => {
     const on = selectedLabels.includes(l.id);
     let badge = '';
     if (on && l.slug !== DAM_MY_SLUG) {
@@ -63,8 +132,7 @@ function bindChips() {
       const id = chip.dataset.id;
       const i = selectedLabels.indexOf(id);
       if (i >= 0) selectedLabels.splice(i, 1); else selectedLabels.push(id);
-      document.getElementById('labelChips').innerHTML = chipsHtml();
-      bindChips();
+      refreshChips();
     });
   });
 }
@@ -92,8 +160,10 @@ function formHtml(novel) {
       <div class="field"><label>Mô tả</label><textarea id="fDesc">${escHtml(v.description||'')}</textarea></div>
       <div class="field"><label>Tags (cách nhau bằng dấu phẩy)</label><input type="text" id="fTags" value="${escHtml((v.tags||[]).join(', '))}"/></div>
       <div class="field">
-        <label>Thể loại</label>
+        <label for="genreSearch">Thể loại</label>
+        <input type="search" id="genreSearch" placeholder="Tìm hoặc tạo thể loại mới…" autocomplete="off" style="margin-bottom:8px"/>
                 <div class="checkbox-row" id="labelChips">${chipsHtml()}</div>
+        <button type="button" class="btn btn-sm" id="createLabelBtn" style="margin-top:8px;display:none" hidden></button>
         <div class="hint" style="margin-top:6px">Đam Mỹ là nhãn mặc định, không tính thứ tự. Với các thể loại còn lại, bấm theo thứ tự ưu tiên: thể loại bấm đầu tiên là <b>chính</b>, các thể loại sau là <b>phụ</b> (chọn bao nhiêu cũng được). Muốn đổi thể loại chính: bỏ chọn rồi chọn lại theo đúng thứ tự.</div>
       </div>
       <div class="field">
@@ -153,6 +223,12 @@ function render() {
   document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => delNovel(b.dataset.del)));
 
     bindChips();
+  const genreSearch = document.getElementById('genreSearch');
+  if (genreSearch) {
+    genreSearch.addEventListener('input', refreshChips);
+    genreSearch.addEventListener('keydown', onGenreKey);
+    document.getElementById('createLabelBtn').addEventListener('click', createLabel);
+  }
 
   const saveBtn = document.getElementById('saveNovelBtn');
   if (saveBtn) saveBtn.addEventListener('click', saveNovel);
