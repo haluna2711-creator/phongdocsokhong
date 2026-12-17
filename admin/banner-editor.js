@@ -3,6 +3,33 @@
 let BANNERS = [0, 1, 2].map(() => ({ url: '', x: 50, y: 50, zoom: 1 }));
 let BANNER_IDX = 0;
 
+// Thêm tham số thu nhỏ (rộng tối đa 1600px) cho link từ các nguồn hỗ trợ.
+// Nguồn khác giữ nguyên link. Tỉ lệ ảnh không đổi nên vị trí đã căn vẫn đúng.
+function optimizeImageUrl(url) {
+  try {
+    const u = new URL(url);
+    const host = u.hostname;
+    if (host === 'images.pexels.com') {
+      u.searchParams.set('auto', 'compress');
+      u.searchParams.set('cs', 'tinysrgb');
+      u.searchParams.set('w', '1600');
+    } else if (host === 'images.unsplash.com') {
+      u.searchParams.set('auto', 'format');
+      u.searchParams.set('q', '75');
+      u.searchParams.set('w', '1600');
+    } else if (host.endsWith('.files.wordpress.com')) {
+      u.searchParams.set('w', '1600');
+    } else if (host.endsWith('.blogspot.com') || host === 'blogger.googleusercontent.com') {
+      u.pathname = u.pathname.replace(/\/s\d+\/(?=[^/]+$)/, '/s1600/');
+    } else {
+      return url;
+    }
+    return u.toString();
+  } catch (_) {
+    return url;
+  }
+}
+
 async function loadBanners() {
   const r = await api('/api/auth-register?action=banners-get');
   if (r.banners && r.banners.length) BANNERS = BANNERS.map((b, i) => ({ ...b, ...r.banners[i] }));
@@ -74,7 +101,10 @@ function initBannerEditor() {
 
   tabs.forEach(t => t.addEventListener('click', () => select(+t.dataset.bn)));
   $('bnUrl').addEventListener('input', e => {
-    Object.assign(cur(), { url: e.target.value.trim(), x: 50, y: 50, zoom: 1 });
+    const url = optimizeImageUrl(e.target.value.trim());
+    // Chỉ viết lại ô nhập khi dán, để không làm nhảy con trỏ lúc đang gõ tay
+    if (e.inputType === 'insertFromPaste') e.target.value = url;
+    Object.assign(cur(), { url, x: 50, y: 50, zoom: 1 });
     $('bnZoom').value = 1;
     loadImage();
   });
