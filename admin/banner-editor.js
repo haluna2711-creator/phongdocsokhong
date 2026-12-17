@@ -2,6 +2,7 @@
 // Mỗi nền: { url, x, y, zoom }. url rỗng = dùng nền vũ trụ mặc định.
 let BANNERS = [0, 1, 2].map(() => ({ url: '', x: 50, y: 50, zoom: 1 }));
 let BANNER_IDX = 0;
+let BANNERS_ON = true;
 
 // Thêm tham số thu nhỏ (rộng tối đa 1600px) cho link từ các nguồn hỗ trợ.
 // Nguồn khác giữ nguyên link. Tỉ lệ ảnh không đổi nên vị trí đã căn vẫn đúng.
@@ -31,7 +32,8 @@ function optimizeImageUrl(url) {
 }
 
 async function loadBanners() {
-  const r = await api('/api/auth-register?action=banners-get');
+  const r = await api('/api/auth-register?action=banners-get&all=1');
+  BANNERS_ON = r.enabled !== false;
   if (r.banners && r.banners.length) BANNERS = BANNERS.map((b, i) => ({ ...b, ...r.banners[i] }));
 }
 
@@ -43,6 +45,13 @@ function bannerCardHtml() {
         Dán link ảnh, rồi kéo ảnh trong khung để căn. Nên dùng ảnh ngang, rộng từ 1600px.
         Để trống link sẽ dùng lại nền mặc định.
       </p>
+      <div class="gate-row" style="margin-bottom:16px">
+        <span class="gate-status ${BANNERS_ON ? 'is-open' : 'is-closed'}" id="bnState">${BANNERS_ON ? '● Đang dùng ảnh của bạn' : '● Đang dùng nền mặc định'}</span>
+        <label class="switch">
+          <input type="checkbox" id="bnOn" aria-label="Hiển thị ảnh nền của tôi" ${BANNERS_ON ? 'checked' : ''}/>
+          <span class="slider"></span>
+        </label>
+      </div>
       <div class="bn-tabs">
         ${[0, 1, 2].map(i => `<button type="button" class="chip-toggle" data-bn="${i}">Nền ${i + 1}</button>`).join('')}
       </div>
@@ -152,6 +161,21 @@ function initBannerEditor() {
     } finally {
       btn.disabled = false;
     }
+  });
+
+  $('bnOn').addEventListener('change', async e => {
+    const input = e.target;
+    input.disabled = true;
+    try {
+      ({ enabled: BANNERS_ON } = await api(`/api/auth-register?action=banners-toggle&on=${input.checked}`));
+      toast(BANNERS_ON ? 'Đã hiển thị ảnh nền của bạn' : 'Đã quay về nền mặc định', 'ok');
+    } catch (err) {
+      toast('Lỗi: ' + err.message, 'err');
+    }
+    input.checked = BANNERS_ON;
+    input.disabled = false;
+    $('bnState').textContent = BANNERS_ON ? '● Đang dùng ảnh của bạn' : '● Đang dùng nền mặc định';
+    $('bnState').className = 'gate-status ' + (BANNERS_ON ? 'is-open' : 'is-closed');
   });
 
   select(BANNER_IDX);
