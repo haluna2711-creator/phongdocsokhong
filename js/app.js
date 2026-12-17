@@ -146,6 +146,16 @@ function attachViewTracking() {
 // Nội dung do admin nhập ở /admin/settings.html, lưu trong Supabase
 // (bảng app_settings, key "announcement_text"). Nếu để trống thì ẩn.
 // ════════════════════════════════════
+// Cấu hình từ admin (thông báo, ảnh nền, decor, chân trang): chỉ gọi 1 lần, dùng chung
+let siteConfigPromise;
+function getSiteConfig() {
+  siteConfigPromise = siteConfigPromise || fetch('/api/auth-register?action=site-get', { credentials: 'omit' })
+    .then(r => r.json())
+    .then(d => (d && d.ok ? d : {}))
+    .catch(() => ({}));
+  return siteConfigPromise;
+}
+
 async function initAnnouncement() {
   const wrap = document.getElementById('announcementMarquee');
   if (!wrap) return;
@@ -202,8 +212,7 @@ async function initAnnouncement() {
   }
 
   try {
-    const res = await fetch('/api/auth-register?action=announcement-get');
-    const data = await res.json();
+    const data = await getSiteConfig();
     const text = (data && data.text ? String(data.text) : '').trim();
     if (!text) return; // giữ display:none mặc định
     currentText = text;
@@ -233,31 +242,36 @@ async function initAnnouncement() {
 // ════════════════════════════════════
 // BANNER SLIDESHOW
 // ════════════════════════════════════
-// Thay nền mặc định bằng ảnh admin đã chọn; ảnh lỗi thì giữ nền mặc định
+// Thay nền mặc định bằng ảnh admin đã chọn; ảnh lỗi thì giữ nền mặc định.
+// Tải lần lượt: ảnh 1 xong mới tới ảnh 2, rồi ảnh 3.
 async function initBannerImages() {
-  try {
-    const r = await (await fetch('/api/auth-register?action=banners-get')).json();
-    document.querySelectorAll('.banner-slide').forEach((slide, i) => {
-      const b = r.banners && r.banners[i];
-      if (!b || !b.url) return;
-      const img = new Image();
-      img.alt = '';
-      img.style.objectPosition = img.style.transformOrigin = `${b.x}% ${b.y}%`;
-      img.style.transform = `scale(${b.zoom})`;
-      img.onload = () => {
-        const box = slide.querySelector('.banner-slide-placeholder');
-        box.style.overflow = 'hidden';
-        box.replaceChildren(img);
-      };
-      img.src = b.url;
-    });
-  } catch (_) {}
+  const slides = [...document.querySelectorAll('.banner-slide')];
+  if (!slides.length) return;
+  const { banners = [] } = await getSiteConfig();
+  (function load(i) {
+    if (i >= slides.length) return;
+    const b = banners[i];
+    if (!b || !b.url) return load(i + 1);
+    const img = new Image();
+    img.alt = '';
+    img.fetchPriority = i ? 'low' : 'high';
+    img.style.objectPosition = img.style.transformOrigin = `${b.x}% ${b.y}%`;
+    img.style.transform = `scale(${b.zoom})`;
+    img.onload = () => {
+      const box = slides[i].querySelector('.banner-slide-placeholder');
+      box.style.overflow = 'hidden';
+      box.replaceChildren(img);
+      load(i + 1);
+    };
+    img.onerror = () => load(i + 1);
+    img.src = b.url;
+  })(0);
 }
 
 // Decor theo mùa: admin không bật chủ đề nào thì không tải decor.js
 async function initDecor() {
   try {
-    const r = await (await fetch('/api/auth-register?action=decor-get')).json();
+    const r = await getSiteConfig();
     if (!r.theme || r.theme === 'none') return;
     const s = document.createElement('script');
     s.src = '/js/decor.js';
@@ -281,7 +295,7 @@ function applyFooter(f) {
 async function initFooter() {
   try { applyFooter(JSON.parse(localStorage.getItem('pds_footer'))); } catch (_) {}
   try {
-    const r = await (await fetch('/api/auth-register?action=footer-get')).json();
+    const r = await getSiteConfig();
     if (!r.footer) return;
     applyFooter(r.footer);
     localStorage.setItem('pds_footer', JSON.stringify(r.footer));
