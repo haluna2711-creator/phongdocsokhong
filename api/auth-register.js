@@ -79,6 +79,33 @@ async function sendCodeEmail(email, code) {
   if (!data.ok) throw new Error(data.error || 'Gửi email thất bại.');
 }
 
+// Thêm tham số thu nhỏ (rộng tối đa 1600px) cho link từ các nguồn hỗ trợ.
+// Nguồn khác giữ nguyên link. Tỉ lệ ảnh không đổi nên vị trí đã căn vẫn đúng.
+function optimizeImageUrl(url) {
+  try {
+    const u = new URL(url);
+    const host = u.hostname;
+    if (host === 'images.pexels.com') {
+      u.searchParams.set('auto', 'compress');
+      u.searchParams.set('cs', 'tinysrgb');
+      u.searchParams.set('w', '1600');
+    } else if (host === 'images.unsplash.com') {
+      u.searchParams.set('auto', 'format');
+      u.searchParams.set('q', '75');
+      u.searchParams.set('w', '1600');
+    } else if (host.endsWith('.files.wordpress.com')) {
+      u.searchParams.set('w', '1600');
+    } else if (host.endsWith('.blogspot.com') || host === 'blogger.googleusercontent.com') {
+      u.pathname = u.pathname.replace(/\/s\d+\/(?=[^/]+$)/, '/s1600/');
+    } else {
+      return url;
+    }
+    return u.toString();
+  } catch (_) {
+    return url;
+  }
+}
+
 module.exports = async function handler(req, res) {
   try {
     const action = String(req.query.action || '').trim();
@@ -152,12 +179,30 @@ module.exports = async function handler(req, res) {
     if (action === 'banners-get') {
       const { data, error } = await db
         .from('app_settings')
-        .select('value')
-        .eq('key', 'hero_banners')
-        .maybeSingle();
+        .select('key, value')
+        .in('key', ['hero_banners', 'hero_banners_on']);
       if (error) return res.status(500).json({ ok: false, reason: error.message });
-      const banners = data && Array.isArray(data.value) ? data.value : [];
-      return res.status(200).json({ ok: true, banners });
+      const get = (k) => (data.find((row) => row.key === k) || {}).value;
+      const list = get('hero_banners');
+      const enabled = get('hero_banners_on') !== false;
+      const saved = Array.isArray(list) ? list : [];
+      // Link đã lưu từ trước cũng được thu nhỏ, không cần lưu lại
+      const banners = saved.map((b) => ({ ...b, url: b.url ? optimizeImageUrl(b.url) : '' }));
+      // Đang tắt: trang chủ nhận danh sách rỗng nên dùng nền mặc định; admin (all=1) vẫn thấy link đã lưu
+      return res.status(200).json({ ok: true, enabled, banners: enabled || req.query.all ? banners : [] });
+    }
+
+    if (action === 'banners-toggle') {
+      if (!requireAdmin(req, res)) return;
+      const enabled = req.query.on === 'true';
+      const { error } = await db
+        .from('app_settings')
+        .upsert(
+          { key: 'hero_banners_on', value: enabled, updated_at: new Date().toISOString() },
+          { onConflict: 'key' }
+        );
+      if (error) return res.status(500).json({ ok: false, reason: error.message });
+      return res.status(200).json({ ok: true, enabled });
     }
 
     if (action === 'banners-set') {
@@ -171,7 +216,7 @@ module.exports = async function handler(req, res) {
       const banners = list.map((b) => {
         const url = String((b && b.url) || '').trim().slice(0, 1000);
         return {
-          url: /^https:\/\//i.test(url) ? url : '',
+          url: /^https:\/\//i.test(url) ? optimizeImageUrl(url) : '',
           x: num(b && b.x, 0, 100, 50),
           y: num(b && b.y, 0, 100, 50),
           zoom: num(b && b.zoom, 1, 3, 1),
