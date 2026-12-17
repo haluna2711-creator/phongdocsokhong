@@ -574,13 +574,21 @@ function initCarousel() {
 // ════════════════════════════════════
 function initCoverflow() {
   const CF_COUNT  = 3;
-  const positions = ['pos-left2','pos-left1','pos-center','pos-right1','pos-right2'];
+  const positions = ['pos-center','pos-right1','pos-left1'];
   const track     = document.getElementById('cfTrack');
   const dotsEl    = document.querySelector('.cf-dots');
   const wrapper   = document.getElementById('cfWrapper');
   if (!track || !dotsEl) return;
 
-  let current = 0, cfCards = [], cfAuto;
+  let current = 0, cfCards = [], cfBooks = [], cfAuto;
+
+  // Tên truyện đặt dưới bộ bài để không che bìa
+  const caption = document.createElement('div');
+  caption.className = 'cf-caption';
+  caption.innerHTML = '<div class="cf-title"></div><div class="cf-meta"></div><div class="cf-time"></div><a class="btn-read-now">ĐỌC NGAY</a>';
+  wrapper?.after(caption);
+  const readBtn = caption.querySelector('a');
+  readBtn.addEventListener('click', () => incrementView(cfBooks[current]?.dbId));
 
     function timeAgo(ts) {
     if (!ts) return '';
@@ -603,7 +611,8 @@ function initCoverflow() {
       .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
       .slice(0, CF_COUNT);
 
-    track.innerHTML = ''; dotsEl.innerHTML = ''; cfCards = [];
+    track.innerHTML = ''; dotsEl.innerHTML = ''; cfCards = []; cfBooks = newest;
+    caption.hidden = !newest.length;
 
     if (!newest.length) {
       track.innerHTML = '<div style="color:var(--text-muted);font-size:14px;font-style:italic;">Chưa có truyện nào.</div>';
@@ -617,12 +626,7 @@ function initCoverflow() {
       card.innerHTML = `
         ${hasImg ? `<img class="cf-card-img" src="${book.cover}" alt="${book.title}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` : ''}
         <div class="cf-card-placeholder" style="background:${book.bg};${hasImg?'display:none':''}"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
-        <div class="cf-overlay">
-          <div class="cf-badge">${i === 0 ? 'MỚI NHẤT' : 'MỚI'}</div>
-          <div class="cf-title">${book.title}</div>
-          <div class="cf-meta">${book.genre}${book.chapter ? ' · ' + book.chapter : ''}</div>
-          <div class="cf-time">${timeAgo(book.updatedAt)}</div>
-        </div>
+        <div class="cf-badge">${i === 0 ? 'Mới nhất' : 'Mới'}</div>
         <a class="cf-read-link" href="${book.readUrl || '#'}" title="Đọc ${book.title}"></a>`;
 
       card.addEventListener('click', e => {
@@ -642,19 +646,35 @@ function initCoverflow() {
     applyPositions();
   };
 
-  function getPositionClass(cardIdx) {
-    let d = Math.max(-2, Math.min(2, cardIdx - current));
-    return positions[d + 2];
-  }
+  // Xoay vòng: lá giữa, lá phải, lá trái
   function applyPositions() {
-    cfCards.forEach((card, i) => { card.classList.remove(...positions); card.classList.add(getPositionClass(i)); });
+    const total = cfCards.length;
+    cfCards.forEach((card, i) => {
+      card.classList.remove(...positions);
+      card.classList.add(positions[(i - current + total) % total]);
+    });
     document.querySelectorAll('.cf-dot').forEach((dot, i) => dot.classList.toggle('active', i === current));
+    const book = cfBooks[current];
+    if (!book) return;
+    caption.querySelector('.cf-title').textContent = book.title;
+    caption.querySelector('.cf-meta').textContent = book.genre + (book.chapter ? ' · ' + book.chapter : '');
+    caption.querySelector('.cf-time').textContent = timeAgo(book.updatedAt);
+    readBtn.href = book.readUrl || '#';
   }
   function goTo(idx) {
     const total = cfCards.length; if (!total) return;
     current = ((idx % total) + total) % total; applyPositions();
   }
-  function startAuto() { clearInterval(cfAuto); cfAuto = setInterval(() => goTo(current + 1), 3600); }
+  function startAuto() {
+    clearInterval(cfAuto);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    cfAuto = setInterval(() => { if (!document.hidden) goTo(current + 1); }, 4500);
+  }
+  // Đang rê chuột vào thì đứng yên để người đọc kịp bấm
+  [wrapper, caption].forEach(el => {
+    el?.addEventListener('mouseenter', () => clearInterval(cfAuto));
+    el?.addEventListener('mouseleave', startAuto);
+  });
 
   document.getElementById('cfPrev')?.addEventListener('click', () => { clearInterval(cfAuto); goTo(current - 1); startAuto(); });
   document.getElementById('cfNext')?.addEventListener('click', () => { clearInterval(cfAuto); goTo(current + 1); startAuto(); });
@@ -669,7 +689,6 @@ function initCoverflow() {
   }, { passive: true });
 
   renderCoverflow();
-  goTo(Math.min(1, cfCards.length - 1 < 0 ? 0 : Math.min(1, cfCards.length - 1)));
   startAuto();
 }
 
