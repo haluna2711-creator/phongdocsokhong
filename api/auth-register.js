@@ -121,6 +121,8 @@ module.exports = async function handler(req, res) {
         .maybeSingle();
       if (error) return res.status(200).json({ ok: true, open: true });
       const open = data ? data.value !== false : true;
+      // Chỉ để hiện gợi ý (việc khoá do server kiểm tra lúc đăng ký), nên cache được
+      if (!req.query.fresh) res.setHeader('Cache-Control', 'public, s-maxage=60');
       return res.status(200).json({ ok: true, open });
     }
 
@@ -176,6 +178,29 @@ module.exports = async function handler(req, res) {
     }
 
     // ── 3 ảnh nền đầu trang chủ: đọc public, lưu CHỈ admin ──
+    // ── Gộp cấu hình trang cho độc giả: 1 lần gọi, 1 truy vấn, CDN cache 60 giây ──
+    if (action === 'site-get') {
+      const { data, error } = await db
+        .from('app_settings')
+        .select('key, value')
+        .in('key', ['hero_banners', 'hero_banners_on', 'decor_theme', 'snow_enabled', 'footer_text', 'announcement_text']);
+      if (error) return res.status(500).json({ ok: false, reason: error.message });
+      const get = (k) => (data.find((row) => row.key === k) || {}).value;
+      const list = get('hero_banners');
+      const banners = get('hero_banners_on') !== false && Array.isArray(list)
+        ? list.map((b) => ({ ...b, url: b.url ? optimizeImageUrl(b.url) : '' }))
+        : [];
+      const text = get('announcement_text');
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=60');
+      return res.status(200).json({
+        ok: true,
+        banners,
+        theme: get('decor_theme') || (get('snow_enabled') === true ? 'christmas' : 'none'),
+        footer: get('footer_text') || null,
+        text: typeof text === 'string' ? text : '',
+      });
+    }
+
     if (action === 'banners-get') {
       const { data, error } = await db
         .from('app_settings')
