@@ -501,29 +501,6 @@ svg.cosmos-bg { position: absolute; inset: 0; width: 100% !important; height: 10
 .new-update-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, var(--gold-border), transparent); }
 
 /* Coverflow */
-.coverflow-wrapper { position: relative; width: 100%; height: 500px; perspective: 1100px; overflow: hidden; }
-.coverflow-track { position: absolute; left: 0; right: 0; bottom: 0; top: 20px; display: flex; align-items: center; justify-content: center; transform-style: preserve-3d; }
-.cf-card {
-  position: absolute; width: 210px; height: 315px;
-  border-radius: 8px; overflow: hidden; border: 1px solid var(--gold-border);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-  transition: transform 0.55s cubic-bezier(0.4,0,0.2,1), opacity 0.55s ease, box-shadow 0.55s ease, border-color 0.55s ease;
-  cursor: pointer; background: var(--black-3); will-change: transform;
-}
-.cf-card.pos-center { transform: translateX(0) scale(1) translateZ(0); opacity: 1; z-index: 5; border-color: var(--gold-light); box-shadow: 0 6px 16px rgba(0,0,0,0.3), 0 0 0 1px var(--gold-light), 0 0 30px rgba(248,219,143,0.15); width: 270px; height: 405px; }
-.cf-card.pos-left1  { transform: translateX(-250px) rotateY(28deg) scale(0.82) translateZ(-60px); opacity: 0.7; z-index: 4; }
-.cf-card.pos-left2  { transform: translateX(-450px) rotateY(38deg) scale(0.65) translateZ(-120px); opacity: 0.38; z-index: 3; }
-.cf-card.pos-right1 { transform: translateX(250px) rotateY(-28deg) scale(0.82) translateZ(-60px); opacity: 0.7; z-index: 4; }
-.cf-card.pos-right2 { transform: translateX(450px) rotateY(-38deg) scale(0.65) translateZ(-120px); opacity: 0.38; z-index: 3; }
-.cf-card-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cf-card-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(145deg, var(--black-3), var(--black-4)); color: var(--gold-border); font-size: 12px; text-align: center; padding: 16px; }
-.cf-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,10,10,0.95) 0%, rgba(10,10,10,0.7) 35%, rgba(10,10,10,0.1) 65%, transparent 100%); display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 14px 12px; z-index: 2; }
-.cf-title { font-family: 'Vollkorn', serif; font-size: 13px; font-weight: 600; color: var(--white); line-height: 1.3; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.cf-meta { font-size: 11px; color: var(--gold-light); font-style: italic; margin-bottom: 8px; }
-.cf-badge { display: inline-block; background: var(--gold-light); color: var(--black); font-family: 'Vollkorn', serif; font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 10px; border-radius: 10px; margin-bottom: 10px; }
-.cf-time { font-size: 10px; color: rgba(248,219,143,0.5); font-style: italic; margin-top: 2px; }
-.cf-read-link { position: absolute; inset: 0; z-index: 3; cursor: pointer; display: none; }
-.cf-card.pos-center .cf-read-link { display: block; }
 .coverflow-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; }
 .cf-nav-btn { width: 34px; height: 34px; border-radius: 50%; background: var(--black-3); border: 1px solid var(--gold-border); color: var(--gold-light); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background var(--transition), border-color var(--transition); }
 .cf-nav-btn:hover { background: var(--gold-dim); border-color: var(--gold-light); }
@@ -633,13 +610,6 @@ footer { border-top: 1px solid var(--gold-border); padding: 40px 24px 24px; text
   .orb-track { margin: 0 36px; }
   .bottom-section { grid-template-columns: 1fr; padding: 40px 16px 60px; gap: 32px; }
   .follow-widget { position: static; padding: 28px 20px; backdrop-filter: none !important; }
-  .coverflow-wrapper { height: 380px; }
-  .cf-card { width: 165px; height: 248px; }
-  .cf-card.pos-center { width: 225px; height: 338px; }
-  .cf-card.pos-left1  { transform: translateX(-190px) rotateY(28deg) scale(0.78) translateZ(-60px); }
-  .cf-card.pos-right1 { transform: translateX(190px) rotateY(-28deg) scale(0.78) translateZ(-60px); }
-  .cf-card.pos-left2  { transform: translateX(-340px) rotateY(38deg) scale(0.58) translateZ(-120px); opacity: 0.2; }
-  .cf-card.pos-right2 { transform: translateX(340px) rotateY(-38deg) scale(0.58) translateZ(-120px); opacity: 0.2; }
   .galaxy-divider { height: 80px; }
   #btt { bottom: 90px !important; right: 18px !important; }
   .orb-center-inner { animation: none; }
@@ -651,12 +621,6 @@ footer { border-top: 1px solid var(--gold-border); padding: 40px 24px 24px; text
 
 @media (max-width: 480px) {
   .hero { height: 400px; }
-  .cf-card { width: 125px; height: 188px; }
-  .cf-card.pos-center { width: 170px; height: 255px; }
-  .cf-card.pos-left1  { transform: translateX(-140px) rotateY(28deg) scale(0.75) translateZ(-60px); }
-  .cf-card.pos-right1 { transform: translateX(140px) rotateY(-28deg) scale(0.75) translateZ(-60px); }
-  .cf-card.pos-left2  { transform: translateX(-250px) rotateY(38deg) scale(0.55) translateZ(-120px); opacity: 0.2; }
-  .cf-card.pos-right2 { transform: translateX(250px) rotateY(-38deg) scale(0.55) translateZ(-120px); opacity: 0.2; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -691,3 +655,33 @@ footer { border-top: 1px solid var(--gold-border); padding: 40px 24px 24px; text
   .reply-form-actions button, .btn-read-now { font-size: 12px !important; }
   .bnav-btn, .btt-label { font-size: 11px !important; }
 }
+
+/* ─── TRUYỆN MỚI CẬP NHẬT: xoè 3 lá bài ─── */
+.coverflow-wrapper{position:relative; width:100%; container-type:inline-size; touch-action:pan-y}
+.coverflow-track{--w:160px; --w:min(42cqw, 250px); position:relative; height:calc(var(--w) * 1.5 + 44px)}
+.cf-card{
+  position:absolute; top:16px; left:50%; width:var(--w); aspect-ratio:2/3; margin-left:calc(var(--w) / -2);
+  border-radius:12px; overflow:hidden; cursor:pointer; background:var(--black-3);
+  border:1px solid var(--gold-border); transform-origin:50% 100%;
+  transition:transform .55s cubic-bezier(.3,.8,.3,1), filter .4s, border-color .4s;
+}
+.cf-card.pos-center{z-index:3; border-color:var(--gold-light); box-shadow:0 14px 34px rgba(0,0,0,.55), 0 0 28px rgba(248,219,143,.18)}
+.cf-card.pos-left1{z-index:2; transform:translateX(-62%) rotate(-7deg) scale(.8); filter:brightness(.55)}
+.cf-card.pos-right1{z-index:2; transform:translateX(62%) rotate(7deg) scale(.8); filter:brightness(.55)}
+.cf-card.pos-left1:hover, .cf-card.pos-right1:hover{filter:brightness(.8)}
+.cf-card-img{width:100%; height:100%; object-fit:cover; display:block}
+.cf-card-placeholder{width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:var(--gold-border)}
+.cf-badge{position:absolute; top:10px; left:50%; transform:translateX(-50%); white-space:nowrap; padding:3px 10px; border-radius:4px;
+  background:rgba(10,10,10,.82); border:1px solid rgba(248,219,143,.45); color:var(--gold-light);
+  font-family:'Vollkorn',serif; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; opacity:0; transition:opacity .3s}
+.cf-card.pos-center .cf-badge{opacity:1}
+.cf-read-link{position:absolute; inset:0; z-index:3; display:none}
+.cf-card.pos-center .cf-read-link{display:block}
+.cf-caption{display:flex; flex-direction:column; align-items:center; text-align:center; padding:0 16px; min-height:142px}
+.cf-caption[hidden]{display:none}
+.cf-title{font-family:'Vollkorn',serif; font-size:17px; font-weight:700; line-height:1.35; color:var(--white);
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.cf-meta{font-size:13px; font-style:italic; color:var(--gold-light); margin-top:4px}
+.cf-time{font-size:11px; font-style:italic; color:rgba(248,219,143,.55)}
+.cf-caption .btn-read-now{display:inline-block; margin-top:auto; font-size:11px; padding:8px 22px}
+@media (prefers-reduced-motion:reduce){.cf-card{transition:none}}
