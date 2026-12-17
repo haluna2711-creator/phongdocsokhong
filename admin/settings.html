@@ -25,7 +25,7 @@ let FOOTER = {
 
 async function load() {
   const [{ open }, ann] = await Promise.all([
-    api('/api/auth-register?action=gate-status'),
+    api('/api/auth-register?action=gate-status&fresh=1'),
     api('/api/auth-register?action=announcement-get'),
     loadBanners(),
     api('/api/auth-register?action=footer-get&fresh=1').then(r => { if (r.footer) FOOTER = r.footer; }),
