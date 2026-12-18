@@ -22,7 +22,7 @@ module.exports = async function handler(req, res) {
     // để hiện tiêu đề/mục lục, KHÔNG cần đếm chapter_count / view_count (2 query
     // phụ tốn thời gian). Giúp mở chương nhanh hơn đáng kể.
     const isLight = light === '1' && !admin;
-    const fields = isLight ? 'id, slug, title, cover_url' : '*, novel_labels(label_id, position, labels(id,name,slug))';
+    const fields = isLight ? 'id, slug, title, cover_url, age_warning' : '*, novel_labels(label_id, position, labels(id,name,slug))';
 
     let query = db.from('novels').select(fields);
     if (!admin) query = query.eq('published', true);
@@ -102,6 +102,7 @@ module.exports = async function handler(req, res) {
         status: b.status || 'ongoing',
         tags: b.tags || [],
         published: b.published !== false,
+        age_warning: b.age_warning === true,
       })
       .select()
       .single();
@@ -121,7 +122,7 @@ module.exports = async function handler(req, res) {
     if (!id) return res.status(400).json({ ok: false, reason: 'missing_id' });
     const b = req.body || {};
     const patch = {};
-    ['title', 'author', 'editor', 'description', 'cover_url', 'status', 'tags', 'published']
+    ['title', 'author', 'editor', 'description', 'cover_url', 'status', 'tags', 'published', 'age_warning']
       .forEach((k) => { if (b[k] !== undefined) patch[k] = b[k]; });
     if (b.slug) patch.slug = slugify(b.slug);
 
