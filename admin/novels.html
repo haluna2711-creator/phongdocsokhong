@@ -171,6 +171,18 @@ function formHtml(novel) {
           <input type="checkbox" id="fPublished" style="width:auto" ${v.published !== false ? 'checked' : ''}/> Hiển thị công khai trên trang chủ
         </label>
       </div>
+      <div class="field">
+        <div class="switch-row">
+          <label class="switch">
+            <input type="checkbox" id="fAgeWarning" ${v.age_warning === true ? 'checked' : ''}/>
+            <span class="switch-track"></span>
+          </label>
+          <div>
+            <div class="switch-title">Popup cảnh báo 18+</div>
+            <div class="hint">Bật: độc giả phải xác nhận đủ 18 tuổi trước khi xem trang truyện và đọc chương. Tắt: truyện mở bình thường.</div>
+          </div>
+        </div>
+      </div>
       <div style="display:flex;gap:10px">
         <button class="btn btn-gold" id="saveNovelBtn">${novel ? 'Lưu thay đổi' : 'Tạo truyện'}</button>
         <button class="btn" id="cancelNovelBtn">Huỷ</button>
@@ -195,7 +207,7 @@ function render() {
       <h2>Danh sách (${NOVELS.length})</h2>
       ${NOVELS.length ? `
         <table>
-          <thead><tr><th>Tiêu đề</th><th>Slug</th><th>Trạng thái</th><th>Số chương</th><th>Hiển thị</th><th></th></tr></thead>
+          <thead><tr><th>Tiêu đề</th><th>Slug</th><th>Trạng thái</th><th>Số chương</th><th>Hiển thị</th><th>18+</th><th></th></tr></thead>
           <tbody>
             ${NOVELS.map(n => `
               <tr>
@@ -204,6 +216,7 @@ function render() {
                 <td><span class="status-badge status-${n.status==='ongoing'?'scheduled':n.status==='completed'?'published':'draft'}">${n.status}</span></td>
                 <td>${n.chapter_count ?? 0}</td>
                 <td>${n.published !== false ? '✦ Công khai' : '— Ẩn'}</td>
+                <td><label class="switch switch-sm" title="Bật/tắt popup cảnh báo 18+"><input type="checkbox" data-age="${n.id}" ${n.age_warning === true ? 'checked' : ''}/><span class="switch-track"></span></label></td>
                 <td style="text-align:right;white-space:nowrap">
                   <a class="btn btn-sm" href="/admin/chapters.html?novel=${n.id}">Chương</a>
                   <button class="btn btn-sm" data-edit="${n.id}">Sửa</button>
@@ -220,6 +233,7 @@ function render() {
   if (addBtn) addBtn.addEventListener('click', () => { editingId = 'new'; render(); });
 
   document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => { editingId = b.dataset.edit; render(); }));
+  document.querySelectorAll('[data-age]').forEach(cb => cb.addEventListener('change', () => toggleAge(cb)));
   document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => delNovel(b.dataset.del)));
 
     bindChips();
@@ -247,6 +261,7 @@ async function saveNovel() {
     description: document.getElementById('fDesc').value,
     tags: document.getElementById('fTags').value.split(',').map(s => s.trim()).filter(Boolean),
     published: document.getElementById('fPublished').checked,
+    age_warning: document.getElementById('fAgeWarning').checked,
         label_ids: orderedLabelIds(),
   };
   if (!body.title) { toast('Vui lòng nhập tiêu đề', 'err'); return; }
@@ -262,6 +277,18 @@ async function saveNovel() {
     editingId = null;
     await load();
   } catch (e) { toast('Lỗi: ' + e.message, 'err'); }
+}
+
+// Bật/tắt nhanh popup 18+ ngay trên danh sách (không cần mở form sửa)
+async function toggleAge(cb) {
+  const id = cb.dataset.age, on = cb.checked;
+  cb.disabled = true;
+  try {
+    await api(`/api/novels?id=${id}`, { method: 'PUT', body: { age_warning: on } });
+    const n = NOVELS.find(x => x.id === id); if (n) n.age_warning = on;
+    toast(on ? 'Đã BẬT popup 18+' : 'Đã TẮT popup 18+', 'ok');
+  } catch (e) { cb.checked = !on; toast('Lỗi: ' + e.message, 'err'); }
+  cb.disabled = false;
 }
 
 async function delNovel(id) {

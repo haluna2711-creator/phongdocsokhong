@@ -196,6 +196,17 @@ function render() {
           ${NOVELS.map(n => `<option value="${n.id}" ${n.id===selectedNovelId?'selected':''}>${escHtml(n.title)}</option>`).join('')}
         </select>
       </div>
+      ${novel ? `
+      <div class="switch-row" style="margin-top:6px">
+        <label class="switch">
+          <input type="checkbox" id="ageWarnToggle" ${novel.age_warning === true ? 'checked' : ''}/>
+          <span class="switch-track"></span>
+        </label>
+        <div>
+          <div class="switch-title">Popup cảnh báo 18+</div>
+          <div class="hint">Bật: độc giả phải xác nhận đủ 18 tuổi trước khi xem truyện và đọc chương này.</div>
+        </div>
+      </div>` : ''}
     </div>
 
     ${novel ? renderUploadCard() + renderScheduleControlCard() + renderDetectedCard() + renderScheduleCard() + renderEditCard() + renderExistingCard() : `<div class="card"><div class="empty">Chưa có truyện nào — tạo truyện trước ở trang "Truyện".</div></div>`}
@@ -211,6 +222,18 @@ function render() {
     editingChapter = null;
     await loadExisting();
     render();
+  });
+
+  const ageToggle = document.getElementById('ageWarnToggle');
+  if (ageToggle) ageToggle.addEventListener('change', async () => {
+    const on = ageToggle.checked;
+    ageToggle.disabled = true;
+    try {
+      await api(`/api/novels?id=${novel.id}`, { method: 'PUT', body: { age_warning: on } });
+      novel.age_warning = on;
+      toast(on ? 'Đã BẬT popup 18+' : 'Đã TẮT popup 18+', 'ok');
+    } catch (e) { ageToggle.checked = !on; toast('Lỗi: ' + e.message, 'err'); }
+    ageToggle.disabled = false;
   });
 
   if (novel) bindInteractivity();
