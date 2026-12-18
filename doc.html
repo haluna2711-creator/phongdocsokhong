@@ -525,6 +525,7 @@ body.pc-open #btt { display: none !important; }
 
 <script src="/js/config.js"></script>
 <script src="/js/app.js"></script>
+<script src="/js/age-gate.js"></script>
 <script src="/js/reactions-comments.js?v=2"></script>
 
 <script>
@@ -991,6 +992,7 @@ async function loadChapter() {
     if (!novelData.ok || !novelData.novels || !novelData.novels.length) throw new Error('novel_not_found');
     NOVEL = novelData.novels[0];
     setCachedNovel(NOVEL_SLUG, NOVEL);
+    if (window.AgeGate) AgeGate.check(NOVEL); // popup 18+ (nếu admin bật)
     document.getElementById('ch-subtitle').textContent = NOVEL.title;
 
     if (!chData.ok || !chData.chapters || !chData.chapters.length) throw new Error('chapter_not_found');
