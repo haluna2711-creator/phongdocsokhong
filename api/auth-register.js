@@ -257,7 +257,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, banners });
     }
 
-    // ── Chủ đề decor (none / christmas / halloween): đọc public, đổi CHỈ admin ──
+    // ── Chủ đề decor (none / christmas / halloween / tet): đọc public, đổi CHỈ admin ──
     if (action === 'decor-get') {
       const { data, error } = await db
         .from('app_settings')
@@ -275,7 +275,7 @@ module.exports = async function handler(req, res) {
     if (action === 'decor-set') {
       if (!requireAdmin(req, res)) return;
       const theme = String(req.query.theme || '');
-      if (!['none', 'christmas', 'halloween'].includes(theme)) {
+      if (!['none', 'christmas', 'halloween', 'tet'].includes(theme)) {
         return res.status(400).json({ ok: false, reason: 'invalid_theme' });
       }
       const { error } = await db
