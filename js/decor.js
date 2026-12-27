@@ -1,8 +1,11 @@
 // Decor theo mùa: con trỏ chuột + hiệu ứng rơi trên header.
-// christmas = người tuyết + tuyết; halloween = bí ngô + lá vàng.
+// christmas = người tuyết + tuyết; halloween = bí ngô + lá vàng;
+// tet = bánh chưng + hoa đào và bao lì xì.
 // Chỉ được app.js tải khi admin bật một chủ đề.
 (() => {
-  const halloween = document.currentScript.dataset.theme === 'halloween';
+  const theme = document.currentScript.dataset.theme;
+  const halloween = theme === 'halloween';
+  const tet = theme === 'tet';
   // Con trỏ người tuyết (SVG nhúng sẵn, điểm bấm ở đỉnh mũ).
   // Link, nút và ô nhập chữ vẫn giữ con trỏ bàn tay / chữ I như cũ.
   const snowman = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">'
@@ -14,8 +17,14 @@
     + '<path fill="#4a7c2a" d="M14 9l1-8 5 1-2 3v4z"/>'
     + '<g fill="#f47b16" stroke="#8a3b00"><ellipse cx="9.5" cy="19" rx="7.5" ry="10"/><ellipse cx="22.5" cy="19" rx="7.5" ry="10"/><ellipse cx="16" cy="19" rx="8" ry="11"/></g>'
     + '<path fill="#2a1200" d="M9 17l3-4 2 4zM18 17l2-4 3 4zM8 22l4 2 2-2 2 3 2-3 2 2 4-2q-3 7-8 7t-8-7z"/></svg>';
+  // Bánh chưng: lá dong xanh, buộc lạt 2 ngang 2 dọc
+  const banhChung = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">'
+    + '<rect x="3" y="3" width="26" height="26" rx="3" fill="#3f7d2c" stroke="#173d10" stroke-width="1.5"/>'
+    + '<path fill="none" stroke="#66a344" d="M4 10l6-6M4 28L28 4M22 28l6-6"/>'
+    + '<path fill="none" stroke="#f1d58a" stroke-width="2" d="M11.5 3v26M20.5 3v26M3 11.5h26M3 20.5h26"/></svg>';
+  const cursor = tet ? banhChung : halloween ? pumpkin : snowman;
   const style = document.createElement('style');
-  style.textContent = `html{cursor:url("data:image/svg+xml,${encodeURIComponent(halloween ? pumpkin : snowman)}") 16 1,auto}`;
+  style.textContent = `html{cursor:url("data:image/svg+xml,${encodeURIComponent(cursor)}") 16 ${tet ? 3 : 1},auto}`;
   document.head.appendChild(style);
 
   const header = document.getElementById('header');
@@ -56,11 +65,39 @@
     }
     g.stroke();
   });
-  const sprites = halloween ? ['#f5c518', '#e8a010', '#d9741a'].map(leaf) : [snow()];
+  // Hoa đào 5 cánh, nhụy hồng đậm
+  const blossom = color => makeSprite(g => {
+    g.fillStyle = color;
+    for (let i = 0; i < 5; i++) {
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.bezierCurveTo(-7, -3, -11, -17, 0, -13);   // đầu cánh hơi khuyết
+      g.bezierCurveTo(11, -17, 7, -3, 0, 0);
+      g.fill();
+      g.rotate(Math.PI * 2 / 5);
+    }
+    g.fillStyle = '#c2185b';
+    g.beginPath(); g.arc(0, 0, 3.5, 0, Math.PI * 2); g.fill();
+  });
+  // Bao lì xì đỏ, nắp và đồng tiền vàng
+  const liXi = () => makeSprite(g => {
+    g.fillStyle = '#d61f26';
+    g.fillRect(-10, -15, 20, 30);
+    g.strokeStyle = '#ffd54a'; g.lineWidth = 1.5;
+    g.strokeRect(-10, -15, 20, 30);
+    g.beginPath(); g.moveTo(-10, -9); g.quadraticCurveTo(0, 0, 10, -9); g.stroke();
+    g.fillStyle = '#ffd54a';
+    g.beginPath(); g.arc(0, 3, 5.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d61f26';
+    g.fillRect(-2, 1, 4, 4);
+  });
+  // Lặp hoa đào trong mảng để hoa rơi nhiều hơn lì xì
+  const sprites = tet ? [blossom('#ff8fb1'), liXi(), blossom('#ffb3c9')]
+    : halloween ? ['#f5c518', '#e8a010', '#d9741a'].map(leaf) : [snow()];
 
   const flake = () => ({
     x: Math.random() * w, y: Math.random() * h,
-    r: (halloween ? 5 : 3) + Math.random() * 4,   // nửa kích thước (px)
+    r: (tet ? 7 : halloween ? 5 : 3) + Math.random() * 4,   // nửa kích thước (px)
     img: sprites[Math.floor(Math.random() * sprites.length)],
     v: 12 + Math.random() * 22,      // px mỗi giây
     p: Math.random() * 6.28,         // pha đung đưa
@@ -84,13 +121,13 @@
     const step = Math.min(dt, 0.1);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.globalAlpha = halloween ? 0.9 : 0.75;
+    ctx.globalAlpha = tet || halloween ? 0.9 : 0.75;
     for (const f of flakes) {
       f.y += f.v * step;
       f.p += step;
       f.x += Math.sin(f.p) * 8 * step;
       if (f.y > h + f.r) { f.y = -f.r; f.x = Math.random() * w; }
-      const a = halloween ? Math.sin(f.p) * 1.2 : f.p * 0.5;   // lá lắc, tuyết xoay
+      const a = tet ? Math.sin(f.p) * 0.6 : halloween ? Math.sin(f.p) * 1.2 : f.p * 0.5;   // hoa, lì xì, lá lắc; tuyết xoay
       const c = Math.cos(a) * dpr, n = Math.sin(a) * dpr;
       ctx.setTransform(c, n, -n, c, f.x * dpr, f.y * dpr);
       ctx.drawImage(f.img, -f.r, -f.r, f.r * 2, f.r * 2);
