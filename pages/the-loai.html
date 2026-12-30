@@ -112,6 +112,22 @@
   .tagpage-title-txt{font-size:13px}
 }
 
+.tagpage-chip{cursor:pointer}
+.tagpage-chip[aria-current]{background:var(--gold-light);border-color:var(--gold-light);color:var(--black)}
+.tagpage-chip:focus-visible,.tagpage-more:focus-visible{outline:2px solid var(--gold-light);outline-offset:2px}
+.tagpage-more{display:block;margin:32px auto 0;min-height:44px;padding:10px 28px;border-radius:999px;border:1px solid var(--gold-border);background:var(--black-2);color:var(--gold-light);font-family:'Vollkorn',serif;font-size:13px;font-weight:700;cursor:pointer}
+@media(max-width:720px){
+  .tagpage-nav{flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:0 -16px 24px;padding:4px 16px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tagpage-nav::-webkit-scrollbar{display:none}
+  .tagpage-chip{flex:0 0 auto;min-height:40px}
+  .tagpage-desc-txt,.tagpage-card-divider{display:none}
+  .tagpage-read-btn{min-height:40px}
+}
+@media(hover:none){
+  .tagpage-cover-overlay{display:none}
+  .tagpage-card:hover,.tagpage-chip:hover,.tagpage-card:hover .tagpage-cover img{transform:none}
+}
+
 @media(prefers-reduced-motion:reduce){
   .tagpage-skel-cover,.tagpage-skel-line{animation:none;background:var(--black-3)}
 }
@@ -355,7 +371,7 @@ function tagParseNovel(novel){
 
 function tagBuildCard(story, index){
   const hasImg = !!story.cover;
-  const loadAttr = index < 8 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy" decoding="async"';
+  const loadAttr = index < 4 ? 'loading="eager"' : 'loading="lazy" decoding="async"';
   const card = document.createElement('div');
   card.className = 'tagpage-card';
   card.innerHTML =
@@ -396,36 +412,63 @@ function tagRenderSections(stories){
   genreNum.textContent  = genres.length;
   countBar.style.display = 'flex';
 
-  navWrap.innerHTML = genres.map(g => {
-    const id = 'tag-' + tagSlugify(g);
-    return `<a class="tagpage-chip" href="#${id}">${g} <span class="tagpage-chip-count">${groups[g].length}</span></a>`;
-  }).join('');
-
-  const sectionsFrag = document.createDocumentFragment();
-  genres.forEach(genre => {
-    const books = groups[genre].sort((a, b) => b.viewsTotal - a.viewsTotal);
-    const id = 'tag-' + tagSlugify(genre);
-
-    const section = document.createElement('section');
-    section.className = 'tagpage-section';
-    section.id = id;
-    section.innerHTML = `
-      <div class="tagpage-section-head">
-        <div class="tagpage-section-title">✦ ${genre}</div>
-        <div class="tagpage-section-count">${books.length} truyện</div>
-        <div class="tagpage-section-line"></div>
-      </div>
-      <div class="tagpage-grid"></div>`;
-
-    const grid = section.querySelector('.tagpage-grid');
-    const cardsFrag = document.createDocumentFragment();
-    books.forEach((b, i) => cardsFrag.appendChild(tagBuildCard(b, i)));
-    grid.appendChild(cardsFrag);
-
-    sectionsFrag.appendChild(section);
+  tagGroups = {};
+  genres.forEach(g => {
+    tagGroups['tag-' + tagSlugify(g)] = { name: g, books: groups[g].sort((x, y) => y.viewsTotal - x.viewsTotal) };
   });
-  sectionsWrap.replaceChildren(sectionsFrag);
+  navWrap.innerHTML = Object.entries(tagGroups).map(([id, g]) =>
+    `<a class="tagpage-chip" href="#${id}">${g.name} <span class="tagpage-chip-count">${g.books.length}</span></a>`
+  ).join('');
+  tagShowGenre();
 }
+
+// Chỉ dựng thẻ truyện của thể loại đang chọn (theo #tag-... trên đường dẫn)
+let tagGroups = {};
+function tagShowGenre(){
+  const ids = Object.keys(tagGroups);
+  if(!ids.length) return;
+  const hash = location.hash.slice(1);
+  const id = ids.includes(hash) ? hash : ids[0];
+  const { name, books } = tagGroups[id];
+  const step = window.matchMedia('(max-width:720px)').matches ? 12 : 24;
+
+  const nav = document.getElementById('tagpageNav');
+  nav.querySelectorAll('.tagpage-chip').forEach(c => {
+    if(c.getAttribute('href') !== '#' + id){ c.removeAttribute('aria-current'); return; }
+    c.setAttribute('aria-current', 'true');
+    // Trên điện thoại: kéo hàng nút để thấy nút đang chọn
+    nav.scrollLeft += c.getBoundingClientRect().left - nav.getBoundingClientRect().left - 16;
+  });
+
+  const section = document.createElement('section');
+  section.className = 'tagpage-section';
+  section.innerHTML = `
+    <div class="tagpage-section-head">
+      <div class="tagpage-section-title">✦ ${name}</div>
+      <div class="tagpage-section-count">${books.length} truyện</div>
+      <div class="tagpage-section-line"></div>
+    </div>
+    <div class="tagpage-grid"></div>
+    <button type="button" class="tagpage-more">Xem thêm</button>`;
+  const grid = section.querySelector('.tagpage-grid');
+  const more = section.querySelector('.tagpage-more');
+  let shown = 0;
+  const addBatch = () => {
+    books.slice(shown, shown + step).forEach((b, i) => {
+      const card = tagBuildCard(b, shown + i);
+      // Chạm vào bìa hoặc tên truyện là mở truyện
+      card.addEventListener('click', e => { if(!e.target.closest('a')) location.href = b.readUrl; });
+      grid.appendChild(card);
+    });
+    shown += step;
+    more.hidden = shown >= books.length;
+    more.style.display = more.hidden ? 'none' : '';
+  };
+  more.addEventListener('click', addBatch);
+  addBatch();
+  document.getElementById('tagpageSections').replaceChildren(section);
+}
+window.addEventListener('hashchange', tagShowGenre);
 
 function tagShowSkeleton(){
   const item = `<div class="tagpage-skel"><div class="tagpage-skel-cover"></div><div class="tagpage-skel-body"><div class="tagpage-skel-line short"></div><div class="tagpage-skel-line med"></div><div class="tagpage-skel-line"></div><div class="tagpage-skel-line short"></div></div></div>`;
