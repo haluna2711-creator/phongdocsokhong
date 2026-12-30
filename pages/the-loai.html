@@ -327,6 +327,7 @@ function tagSlugify(s){
   return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 }
 
+function tagParseNovel(novel){
   // Sắp theo position (0 = chính, sau đó là phụ); cùng position → ưu tiên thể loại có trong TAG_GENRE_MAP
   const labels = (novel.novel_labels || []).slice().sort((a, b) =>
     ((a.position || 0) - (b.position || 0)) ||
