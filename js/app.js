@@ -274,7 +274,7 @@ async function initDecor() {
     const r = await getSiteConfig();
     if (!r.theme || r.theme === 'none') return;
     const s = document.createElement('script');
-    s.src = '/js/decor.js';
+    s.src = '/js/decor.js?v=2';
     s.dataset.theme = r.theme;
     document.body.appendChild(s);
   } catch (_) {}
